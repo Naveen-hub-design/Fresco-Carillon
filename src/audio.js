@@ -1,0 +1,303 @@
+export class AudioManager {
+  constructor() {
+    this.ctx = null;
+    this.masterGain = null;
+    this.volume = 0.75;
+    this.muted = false;
+    this.stepCooldown = 0;
+    this._lastPlayTimes = new Map();
+    this._scheduledTimers = [];
+  }
+
+  ensureContext() {
+    if (typeof window === 'undefined') return null;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+
+    if (!this.ctx) {
+      this.ctx = new AudioCtx();
+      this.masterGain = this.ctx.createGain();
+      this.masterGain.connect(this.ctx.destination);
+      this._applyGain();
+    }
+
+    if (this.ctx.state === 'suspended') {
+      this.ctx.resume().catch(() => {});
+    }
+    return this.ctx;
+  }
+
+  unlock() {
+    this.ensureContext();
+  }
+
+  setVolume(val) {
+    this.volume = Math.max(0, Math.min(1, Number(val) || 0));
+    this._applyGain();
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    this._applyGain();
+  }
+
+  _applyGain() {
+    if (!this.masterGain || !this.ctx) return;
+    const target = this.muted ? 0 : this.volume;
+    this.masterGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.015);
+  }
+
+  _canPlay(key, minGapMs = 35) {
+    const now = Date.now();
+    const prev = this._lastPlayTimes.get(key) || 0;
+    if (now - prev < minGapMs) return false;
+    this._lastPlayTimes.set(key, now);
+    return true;
+  }
+
+  playBellNote(frequency, duration = 0.9, volumeScale = 1) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+    if (!this._canPlay(`bell-${Math.round(frequency)}`, 40)) return;
+
+    const now = ctx.currentTime;
+    const partials = [
+      { ratio: 1, gain: 0.34 * volumeScale, decay: duration },
+      { ratio: 2, gain: 0.15 * volumeScale, decay: duration * 0.7 },
+      { ratio: 3, gain: 0.075 * volumeScale, decay: duration * 0.45 },
+      { ratio: 2.4, gain: 0.055 * volumeScale, decay: duration * 0.35 }
+    ];
+
+    for (const p of partials) {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = p.ratio === 1 ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(frequency * p.ratio, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.001, p.gain), now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + p.decay);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(now);
+      osc.stop(now + p.decay + 0.03);
+    }
+  }
+
+  playEchoBellNote(frequency) {
+    this.playBellNote(frequency * 2, 0.75, 0.52);
+  }
+
+  playChordCompletion(frequencies = [261.63, 329.63, 392.0]) {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+
+    frequencies.forEach((freq, idx) => {
+      const tid = setTimeout(() => {
+        this.playBellNote(freq, 1.15);
+      }, idx * 85);
+      this._scheduledTimers.push(tid);
+    });
+  }
+
+  playWrongNote() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('wrong', 90)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(124, now + 0.24);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.14, now + 0.015);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.28);
+  }
+
+  playHurt() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('hurt', 160)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(75, now + 0.22);
+
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.24);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  playGateOpening() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('gate', 180)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = 'sine';
+    osc2.type = 'triangle';
+    osc.frequency.setValueAtTime(196, now);
+    osc.frequency.exponentialRampToValueAtTime(392, now + 0.65);
+    osc2.frequency.setValueAtTime(293.66, now);
+    osc2.frequency.exponentialRampToValueAtTime(587.33, now + 0.65);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.08);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.8);
+
+    osc.connect(gain);
+    osc2.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc2.start(now);
+    osc.stop(now + 0.85);
+    osc2.stop(now + 0.85);
+  }
+
+  playTileCrack() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('crack', 90)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(170, now + 0.07);
+
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.08);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.09);
+  }
+
+  playTileCollapse() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('collapse', 120)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(48, now + 0.28);
+
+    gain.gain.setValueAtTime(0.22, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.3);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.32);
+  }
+
+  playLand() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('land', 80)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(135, now);
+    osc.frequency.exponentialRampToValueAtTime(62, now + 0.09);
+
+    gain.gain.setValueAtTime(0.11, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.1);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.11);
+  }
+
+  playStep(dt = 0.016) {
+    this.stepCooldown -= dt;
+    if (this.stepCooldown > 0) return;
+    this.stepCooldown = 0.23;
+
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(210, now);
+    osc.frequency.exponentialRampToValueAtTime(95, now + 0.045);
+
+    gain.gain.setValueAtTime(0.042, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.06);
+  }
+
+  playJump() {
+    const ctx = this.ensureContext();
+    if (!ctx || this.muted || !this._canPlay('jump', 80)) return;
+
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(380, now + 0.12);
+
+    gain.gain.setValueAtTime(0.08, now);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.13);
+
+    osc.connect(gain);
+    gain.connect(this.masterGain);
+    osc.start(now);
+    osc.stop(now + 0.14);
+  }
+
+  playLevelComplete() {
+    const notes = [261.63, 329.63, 392.0, 523.25];
+    notes.forEach((freq, idx) => {
+      const tid = setTimeout(() => this.playBellNote(freq, 1.3), idx * 110);
+      this._scheduledTimers.push(tid);
+    });
+  }
+
+  playGrandVictoryMelody() {
+    // Original celebratory Renaissance dome carillon fanfare
+    const sequence = [
+      { freq: 261.63, delay: 0, dur: 0.9 },
+      { freq: 329.63, delay: 140, dur: 0.9 },
+      { freq: 392.0, delay: 280, dur: 0.9 },
+      { freq: 523.25, delay: 430, dur: 1.2 },
+      { freq: 493.88, delay: 620, dur: 0.85 },
+      { freq: 587.33, delay: 780, dur: 0.95 },
+      { freq: 783.99, delay: 980, dur: 1.8 },
+      { freq: 523.25, delay: 980, dur: 1.8 }
+    ];
+    for (const n of sequence) {
+      const tid = setTimeout(() => this.playBellNote(n.freq, n.dur, 0.95), n.delay);
+      this._scheduledTimers.push(tid);
+    }
+  }
+}
