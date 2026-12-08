@@ -43,6 +43,12 @@ function initBrowserGame() {
   }
 
   window.addEventListener('resize', handleResize);
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'F11') {
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  });
   document.addEventListener('fullscreenchange', () => {
     syncFullscreenUI();
     handleResize();
