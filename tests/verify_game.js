@@ -290,4 +290,14 @@ test('Progression unlocks sequentially, persists to localStorage, and completes 
   delete globalThis.localStorage;
 });
 
+
+import { clamp, lerp, approach } from '../src/physics.js';
+test('Physics helpers clamp, lerp, and approach', () => {
+  assert.equal(clamp(15, 0, 10), 10);
+  assert.equal(clamp(-5, 0, 10), 0);
+  assert.equal(lerp(0, 100, 0.25), 25);
+  assert.equal(approach(0, 10, 4), 4);
+  assert.equal(approach(10, 0, 4), 6);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
