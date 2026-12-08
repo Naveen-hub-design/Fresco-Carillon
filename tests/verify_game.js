@@ -403,4 +403,17 @@ test('ProgressionManager records best times and resets cleanly', () => {
   assert.equal(pm.data.completedLevels.length, 0);
 });
 
+test('Regression: guards and helper methods behave safely', () => {
+  const cam = new Camera(800, 600);
+  cam.addShake(-5, NaN);
+  assert.equal(cam.shakeTimer, 0);
+
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  assert.ok(game.getPlatformCount() >= 4);
+  const summary = game.carillons.getNetworkProgressSummary();
+  assert.equal(summary.total, 1);
+  assert.equal(summary.completed, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
