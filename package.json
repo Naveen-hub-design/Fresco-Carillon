@@ -4,7 +4,8 @@
   "description": "A 2D Renaissance musical puzzle-platformer built with HTML5 Canvas and Vanilla JavaScript.",
   "type": "module",
   "scripts": {
-    "test": "node tests/verify_game.js"
+    "test": "node tests/verify_game.js",
+    "check": "node --check src/main.js"
   },
   "keywords": [
     "html5-canvas",
