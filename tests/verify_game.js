@@ -300,4 +300,13 @@ test('Physics helpers clamp, lerp, and approach', () => {
   assert.equal(approach(10, 0, 4), 6);
 });
 
+
+import { rectsOverlap, pointInCircle } from '../src/collision.js';
+test('Collision helpers rectsOverlap and pointInCircle', () => {
+  assert.equal(rectsOverlap({ x: 0, y: 0, width: 10, height: 10 }, { x: 5, y: 5, width: 10, height: 10 }), true);
+  assert.equal(rectsOverlap({ x: 0, y: 0, width: 10, height: 10 }, { x: 10, y: 0, width: 10, height: 10 }), false);
+  assert.equal(pointInCircle(3, 4, 0, 0, 5), true);
+  assert.equal(pointInCircle(4, 4, 0, 0, 5), false);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
