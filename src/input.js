@@ -127,4 +127,16 @@ export class InputHandler {
       this.keys.delete(code);
     }
   }
+
+  destroy() {
+    if (typeof window !== 'undefined' && this._onKeyDown) {
+      window.removeEventListener('keydown', this._onKeyDown);
+      window.removeEventListener('keyup', this._onKeyUp);
+      window.removeEventListener('blur', this._onBlur);
+    }
+    if (this.canvas && this._onMouseMove) {
+      this.canvas.removeEventListener('mousemove', this._onMouseMove);
+      this.canvas.removeEventListener('mousedown', this._onMouseDown);
+    }
+  }
 }
