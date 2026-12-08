@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Fresco Carillon — Renaissance Musical Adventure</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- Gameplay HUD -->
+    <div id="hud-overlay" class="hidden" aria-live="polite">
+      <div class="hud-top-bar">
+        <div class="hud-panel hud-level-info">
+          <div class="hud-row">
+            <span id="hud-level-difficulty" class="hud-label">Very Easy</span>
+            <span id="hud-checkpoint" class="hud-subvalue">CP: Entrance</span>
+          </div>
+          <div id="hud-level-name" class="hud-value">Level 1 — The First Chord</div>
+          <div id="hud-objective" class="hud-objective">Strike C4 → E4 → G4</div>
+        </div>
+
+        <div class="hud-panel hud-puzzle-panel">
+          <div class="hud-row">
+            <span class="hud-label">Target:</span>
+            <span id="hud-active-target" class="hud-value-accent">First Chord</span>
+            <span id="hud-seq-timer" class="hud-timer-pill hidden">18.0s</span>
+            <span id="hud-puzzle-progress" class="hud-badge">0 / 3</span>
+          </div>
+          <div id="hud-sequence-track" class="sequence-track"></div>
+        </div>
+
+        <div class="hud-panel hud-status-panel">
+          <div class="hud-meters-row">
+            <div class="hud-meter-group">
+              <div class="hud-row">
+                <span class="hud-label">Plaster</span>
+                <span id="hud-plaster-text" class="hud-subvalue">Fresh</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-plaster-bar" class="meter-fill plaster-fresh"></div>
+              </div>
+            </div>
+
+            <div class="hud-meter-group">
+              <div class="hud-row">
+                <span class="hud-label">Tile Timer</span>
+                <span id="hud-tile-text" class="hud-subvalue">Stable</span>
+              </div>
+              <div class="meter-track">
+                <div id="hud-tile-bar" class="meter-fill tile-stable"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="hud-actions">
+            <span id="hud-hearts" class="hud-hearts" title="Health">♥♥♥</span>
+            <button id="btn-hud-mute" class="icon-btn" title="Toggle Sound (M)">🔊</button>
+            <button id="btn-hud-fullscreen" class="icon-btn" title="Toggle Fullscreen (F11)">⛶</button>
+            <button id="btn-hud-restart" class="icon-btn" title="Restart Level (R)">↺</button>
+            <button id="btn-hud-pause" class="icon-btn" title="Pause (Esc / P)">⏸</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="hud-feedback-toast" class="feedback-toast hidden"></div>
+      <div id="hud-tutorial-banner" class="tutorial-banner hidden">
+        <span class="tutorial-icon">✦</span>
+        <span id="hud-tutorial-text"></span>
+      </div>
+    </div>
+
+    <!-- Main Menu -->
+    <div id="screen-main-menu" class="modal-screen menu-transparent">
+      <div class="renaissance-card menu-card">
+        <div class="crest-ornament">❖ ✦ ♪ ✦ ❖</div>
+        <h1 class="game-title">Fresco Carillon</h1>
+        <p class="game-subtitle">Six-Chamber Renaissance Musical Adventure</p>
+        <p class="menu-lore">
+          Ascend sunlit dome scaffolds, strike bronze plaster-mosaic carillons in harmonic sequence,
+          and awaken the acoustic gates across six grand architectural chambers.
+        </p>
+        <div class="menu-buttons">
+          <button id="btn-play" class="btn btn-primary">Play Campaign</button>
+          <button id="btn-level-select" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-controls" class="btn btn-secondary">Controls &amp; Guide</button>
+          <button id="btn-settings" class="btn btn-secondary">Settings</button>
+          <button id="btn-menu-fullscreen" class="btn btn-secondary">Enter Fullscreen ⛶</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Selection -->
+    <div id="screen-level-select" class="modal-screen hidden">
+      <div class="renaissance-card wide-card">
+        <h2>Select Chamber (6 Levels)</h2>
+        <div id="level-select-list" class="level-grid"></div>
+        <div class="modal-footer">
+          <button id="btn-level-back" class="btn btn-secondary">Back to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Controls & Guide -->
+    <div id="screen-controls" class="modal-screen hidden">
+      <div class="renaissance-card">
+        <h2>Controls &amp; Mechanics</h2>
+        <div class="controls-list">
+          <div class="control-item"><span>Move Left / Right</span><strong>A / D or ← / →</strong></div>
+          <div class="control-item"><span>Jump</span><strong>W, ↑, or Space</strong></div>
+          <div class="control-item"><span>Strike Carillon Bell</span><strong>E, F, Enter, or Left-Click</strong></div>
+          <div class="control-item"><span>Pause / Resume</span><strong>Esc or P</strong></div>
+          <div class="control-item"><span>Restart Chamber</span><strong>R</strong></div>
+          <div class="control-item"><span>Mute / Unmute</span><strong>M</strong></div>
+          <div class="control-item"><span>Fullscreen</span><strong>Fullscreen Button (⛶)</strong></div>
+        </div>
+        <p class="muted-note">
+          Strike bells in the exact sequence shown at the top HUD. Complete all required networks to unlock Acoustic Gates!
+        </p>
+        <div class="modal-footer">
+          <button id="btn-controls-back" class="btn btn-primary">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div id="screen-settings" class="modal-screen hidden">
+      <div class="renaissance-card">
+        <h2>Audio &amp; Display Settings</h2>
+        <div class="settings-form">
+          <label class="setting-row">
+            <span>Master Volume</span>
+            <input id="input-volume" type="range" min="0" max="100" value="75" />
+            <span id="label-volume">75%</span>
+          </label>
+          <label class="setting-row">
+            <span>Mute Audio</span>
+            <input id="input-mute" type="checkbox" />
+          </label>
+          <div class="setting-row">
+            <span>Display Mode</span>
+            <button id="btn-settings-fullscreen" class="btn btn-secondary btn-small">Toggle Fullscreen ⛶</button>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-reset-progress" class="btn btn-danger">Reset Progress</button>
+          <button id="btn-settings-back" class="btn btn-primary">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="screen-pause" class="modal-screen hidden">
+      <div class="renaissance-card compact-card">
+        <h2>Game Paused</h2>
+        <p class="muted-note">Tile timers, moving platforms, hazards, and plaster drying are frozen.</p>
+        <div class="menu-buttons">
+          <button id="btn-resume" class="btn btn-primary">Resume</button>
+          <button id="btn-pause-restart" class="btn btn-secondary">Restart Level</button>
+          <button id="btn-pause-levels" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-pause-settings" class="btn btn-secondary">Settings</button>
+          <button id="btn-pause-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Level Complete Transition -->
+    <div id="screen-level-complete" class="modal-screen hidden">
+      <div class="renaissance-card compact-card">
+        <div class="crest-ornament">✦ ♪ ✦</div>
+        <h2 id="complete-title">Chamber Harmonized!</h2>
+        <p id="complete-summary" class="menu-lore"></p>
+        <div id="complete-stats" class="stats-box"></div>
+        <div class="menu-buttons">
+          <button id="btn-next-level" class="btn btn-primary">Next Chamber</button>
+          <button id="btn-complete-replay" class="btn btn-secondary">Replay Chamber</button>
+          <button id="btn-complete-levels" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-complete-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Game Over -->
+    <div id="screen-game-over" class="modal-screen hidden">
+      <div class="renaissance-card compact-card">
+        <div class="crest-ornament">❖</div>
+        <h2>Harmony Shattered</h2>
+        <p id="game-over-reason" class="menu-lore">The scaffold gave way before the chord was complete.</p>
+        <div class="menu-buttons">
+          <button id="btn-retry-level" class="btn btn-primary">Restart Level</button>
+          <button id="btn-gameover-levels" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-gameover-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Final Campaign Victory -->
+    <div id="screen-campaign-complete" class="modal-screen hidden">
+      <div class="renaissance-card victory-card">
+        <div class="crest-ornament">♛ ✦ ♪ ✦ ♛</div>
+        <h2 class="victory-headline">THE HARMONY IS RESTORED</h2>
+        <p class="menu-lore">
+          Golden sunlight illuminates the entire Grand Renaissance Dome as all carillon bells resound in unison.
+          You have conquered all six chambers of Fresco Carillon!
+        </p>
+        <div id="campaign-stats" class="stats-box"></div>
+        <div class="menu-buttons">
+          <button id="btn-campaign-replay" class="btn btn-primary">Play Campaign Again</button>
+          <button id="btn-campaign-levels" class="btn btn-secondary">Level Selection</button>
+          <button id="btn-campaign-menu" class="btn btn-secondary">Main Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
