@@ -429,6 +429,14 @@ export class CarillonSystem {
     this.activeNetworkId = first.done ? null : first.value;
   }
 
+  getNetworkProgressSummary() {
+    let completed = 0;
+    for (const net of this.networks.values()) {
+      if (net.completed) completed += 1;
+    }
+    return { completed, total: this.networks.size };
+  }
+
   render(ctx, time = 0) {
     for (const node of this.nodes) {
       node.render(ctx, time);
