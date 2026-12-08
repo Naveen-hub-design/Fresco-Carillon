@@ -345,4 +345,17 @@ test('AudioManager volume clamping and mute toggle', () => {
   assert.equal(a.muted, true);
 });
 
+
+import { Camera } from '../src/camera.js';
+test('Camera clamps to world bounds and decays shake', () => {
+  const cam = new Camera(800, 600);
+  cam.setWorldSize(1600, 720);
+  cam.snapTo(-200, -100);
+  assert.equal(cam.x, 0);
+  assert.equal(cam.y, 0);
+  cam.addShake(6, 0.2);
+  cam.update(0.25, 400, 300, 1);
+  assert.equal(cam.shakeTimer, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
