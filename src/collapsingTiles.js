@@ -41,10 +41,10 @@ export class CollapsingTile {
   }
 
   trigger() {
-    if (this.state === TILE_STATE.STABLE) {
-      this.state = TILE_STATE.TRIGGERED;
-      this.elapsedMs = 0;
-    }
+    if (this.state !== TILE_STATE.STABLE) return false;
+    this.state = TILE_STATE.TRIGGERED;
+    this.elapsedMs = 0;
+    return true;
   }
 
   update(dtSeconds, isPaused = false, { audio = null, particles = null } = {}) {
