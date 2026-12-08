@@ -358,4 +358,17 @@ test('Camera clamps to world bounds and decays shake', () => {
   assert.equal(cam.shakeTimer, 0);
 });
 
+
+test('Level 5 dual-tower combined gate requires both towers', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(5);
+  const west = game.carillons.networks.get('west-tower');
+  for (const n of west.requiredSequence) {
+    game.handleNodeStrike(west.nodes.find((x) => x.noteId === n));
+  }
+  stepFrames(game, 95, 1 / 60);
+  assert.equal(game.gates.find((g) => g.id === 'gate-west-bridge').state, GATE_STATE.OPEN);
+  assert.equal(game.gates.find((g) => g.id === 'gate-twin-combined').state, GATE_STATE.LOCKED);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
