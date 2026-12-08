@@ -409,6 +409,13 @@ body {
   transform: translateY(-1px);
 }
 
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.level-card:focus-visible {
+  outline: 2px solid var(--sunlight);
+  outline-offset: 2px;
+}
+
 .btn-small {
   width: auto;
   padding: 6px 14px;
