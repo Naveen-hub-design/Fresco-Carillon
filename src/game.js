@@ -158,6 +158,10 @@ export class FrescoCarillonGame {
     return [...this.platforms, ...this.collapsingTiles.tiles, ...this.gates];
   }
 
+  getPlatformCount() {
+    return this.platforms.length;
+  }
+
   handleNodeStrike(node) {
     if (!node) return null;
     this.player.triggerStrikeAnimation();
