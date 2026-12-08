@@ -33,7 +33,7 @@ Ascend sunlit dome scaffolds, strike bronze plaster-mosaic carillons in harmonic
 - **Pause / Resume**: `Esc` or `P`
 - **Restart Level**: `R`
 - **Mute / Unmute**: `M`
-- **Fullscreen**: Click the Fullscreen button (`⛶`) in the Main Menu, HUD, or Settings
+- **Fullscreen**: Click the Fullscreen button (`⛶`) in the Main Menu, HUD, or Settings, or press `F11`
 
 ## How to Run Locally
 
