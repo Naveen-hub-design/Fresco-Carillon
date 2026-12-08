@@ -391,4 +391,16 @@ test('InputHandler tracks key presses and clears on endFrame', () => {
   assert.equal(inp.isDown('Space'), true);
 });
 
+
+import { ProgressionManager } from '../src/progression.js';
+test('ProgressionManager records best times and resets cleanly', () => {
+  const pm = new ProgressionManager(6);
+  pm.recordLevelCompletion(1, 24.5);
+  pm.recordLevelCompletion(1, 18.2);
+  assert.equal(pm.data.bestTimes[1], 18.2);
+  pm.resetCampaignProgress();
+  assert.equal(pm.data.unlockedLevel, 1);
+  assert.equal(pm.data.completedLevels.length, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
