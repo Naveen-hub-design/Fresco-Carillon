@@ -380,4 +380,15 @@ test('Level 6 Grand Acoustic Gate requires all 3 movements', () => {
   assert.equal(grand.state, GATE_STATE.LOCKED);
 });
 
+
+import { InputHandler } from '../src/input.js';
+test('InputHandler tracks key presses and clears on endFrame', () => {
+  const inp = new InputHandler();
+  inp.setKey('Space', true);
+  assert.equal(inp.jumpPressed, true);
+  inp.endFrame();
+  assert.equal(inp.jumpPressed, false);
+  assert.equal(inp.isDown('Space'), true);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
