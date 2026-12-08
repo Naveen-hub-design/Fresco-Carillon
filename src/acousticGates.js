@@ -26,6 +26,7 @@ export class AcousticGate {
 
   receiveHarmonicEnergy(networkId, audio = null, particles = null) {
     if (!this.requiredNetworks.includes(networkId)) return false;
+    if (this.receivedNetworks.has(networkId)) return false;
     this.receivedNetworks.add(networkId);
 
     const cx = this.x + this.width / 2;
