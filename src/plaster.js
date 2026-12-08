@@ -7,8 +7,9 @@ export class PlasterDryingSystem {
   }
 
   configure({ enabled = false, durationSeconds = 120 } = {}) {
-    this.enabled = enabled;
-    this.durationSeconds = Math.max(10, durationSeconds);
+    this.enabled = Boolean(enabled);
+    const safeDur = Number.isFinite(durationSeconds) ? durationSeconds : 120;
+    this.durationSeconds = Math.max(10, safeDur);
     this.elapsedSeconds = 0;
     this.cured = false;
   }
