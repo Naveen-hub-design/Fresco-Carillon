@@ -1,0 +1,16 @@
+{
+  "name": "fresco-carillon",
+  "version": "1.0.0",
+  "description": "A 2D Renaissance musical puzzle-platformer built with HTML5 Canvas and Vanilla JavaScript.",
+  "type": "module",
+  "scripts": {
+    "test": "node tests/verify_game.js"
+  },
+  "keywords": [
+    "html5-canvas",
+    "2d-game",
+    "musical-puzzle",
+    "vanilla-js"
+  ],
+  "license": "MIT"
+}
