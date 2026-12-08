@@ -371,4 +371,13 @@ test('Level 5 dual-tower combined gate requires both towers', () => {
   assert.equal(game.gates.find((g) => g.id === 'gate-twin-combined').state, GATE_STATE.LOCKED);
 });
 
+
+test('Level 6 Grand Acoustic Gate requires all 3 movements', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(6);
+  const grand = game.gates.find((g) => g.id === 'gate-grand');
+  assert.equal(grand.requiredNetworks.length, 3);
+  assert.equal(grand.state, GATE_STATE.LOCKED);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
