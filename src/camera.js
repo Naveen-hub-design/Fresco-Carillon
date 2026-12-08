@@ -34,10 +34,13 @@ export class Camera {
   }
 
   addShake(magnitude = 4, duration = 0.18) {
+    const safeMag = Number.isFinite(magnitude) && magnitude > 0 ? magnitude : 0;
+    const safeDur = Number.isFinite(duration) && duration > 0 ? duration : 0;
+    if (safeMag === 0 || safeDur === 0) return;
     // Keep shake subtle and comfortable
-    this.shakeMagnitude = Math.min(8, Math.max(this.shakeMagnitude, magnitude));
-    this.shakeDuration = Math.max(this.shakeDuration, duration);
-    this.shakeTimer = Math.max(this.shakeTimer, duration);
+    this.shakeMagnitude = Math.min(8, Math.max(this.shakeMagnitude, safeMag));
+    this.shakeDuration = Math.max(this.shakeDuration, safeDur);
+    this.shakeTimer = Math.max(this.shakeTimer, safeDur);
   }
 
   update(dt, targetX, targetY, facing = 1) {
