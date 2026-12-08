@@ -323,4 +323,14 @@ test('PlasterDryingSystem stages and pause freeze', () => {
   assert.equal(p.cured, true);
 });
 
+
+import { ParticleSystem } from '../src/particles.js';
+test('ParticleSystem enforces MAX_PARTICLES cap and cleans expired', () => {
+  const ps = new ParticleSystem();
+  ps.emitBurst(100, 100, '#fff', 220, 100);
+  assert.ok(ps.particles.length <= 180);
+  ps.update(2.0);
+  assert.equal(ps.particles.length, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
