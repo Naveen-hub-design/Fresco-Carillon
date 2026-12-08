@@ -300,4 +300,11 @@ export class AudioManager {
       this._scheduledTimers.push(tid);
     }
   }
+
+  cleanup() {
+    for (const tid of this._scheduledTimers) {
+      clearTimeout(tid);
+    }
+    this._scheduledTimers.length = 0;
+  }
 }
