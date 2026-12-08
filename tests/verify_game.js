@@ -333,4 +333,16 @@ test('ParticleSystem enforces MAX_PARTICLES cap and cleans expired', () => {
   assert.equal(ps.particles.length, 0);
 });
 
+
+import { AudioManager } from '../src/audio.js';
+test('AudioManager volume clamping and mute toggle', () => {
+  const a = new AudioManager();
+  a.setVolume(1.5);
+  assert.equal(a.volume, 1);
+  a.setVolume(-0.2);
+  assert.equal(a.volume, 0);
+  a.setMuted(true);
+  assert.equal(a.muted, true);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
