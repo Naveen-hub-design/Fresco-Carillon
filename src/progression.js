@@ -65,6 +65,10 @@ export class ProgressionManager {
     return this.data.completedLevels.includes(levelId);
   }
 
+  getCompletedCount() {
+    return this.data.completedLevels.length;
+  }
+
   recordLevelCompletion(levelId, clearTimeSeconds) {
     if (!this.data.completedLevels.includes(levelId)) {
       this.data.completedLevels.push(levelId);
