@@ -309,4 +309,18 @@ test('Collision helpers rectsOverlap and pointInCircle', () => {
   assert.equal(pointInCircle(4, 4, 0, 0, 5), false);
 });
 
+
+import { PlasterDryingSystem } from '../src/plaster.js';
+test('PlasterDryingSystem stages and pause freeze', () => {
+  const p = new PlasterDryingSystem();
+  p.configure({ enabled: true, durationSeconds: 100 });
+  assert.equal(p.stage, 'fresh');
+  p.update(50, true);
+  assert.equal(p.elapsedSeconds, 0, 'Pause must freeze plaster drying');
+  p.update(50, false);
+  assert.equal(p.stage, 'setting');
+  p.update(50, false);
+  assert.equal(p.cured, true);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
