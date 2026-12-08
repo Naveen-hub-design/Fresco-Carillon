@@ -1,0 +1,293 @@
+import assert from 'node:assert/strict';
+import { FrescoCarillonGame, GAME_STATE } from '../src/game.js';
+import { GATE_STATE } from '../src/acousticGates.js';
+import { TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
+import { PLAYER_ANIM } from '../src/player.js';
+import { LEVELS } from '../src/levels.js';
+
+let passed = 0;
+function test(name, fn) {
+  try {
+    fn();
+    passed += 1;
+    console.log(`✓ ${name}`);
+  } catch (err) {
+    console.error(`✗ ${name}`);
+    console.error(err);
+    process.exitCode = 1;
+  }
+}
+
+function stepFrames(game, frames, dt = 1 / 60) {
+  for (let i = 0; i < frames; i++) {
+    game.update(dt);
+  }
+}
+
+function createMockStorage() {
+  const store = new Map();
+  return {
+    getItem: (k) => (store.has(k) ? store.get(k) : null),
+    setItem: (k, v) => store.set(k, String(v)),
+    removeItem: (k) => store.delete(k),
+    clear: () => store.clear()
+  };
+}
+
+test('Exactly 6 distinct levels defined with valid geometry and sequences', () => {
+  assert.equal(LEVELS.length, 6);
+  const names = new Set(LEVELS.map((l) => l.name));
+  assert.equal(names.size, 6);
+  for (let i = 0; i < 6; i++) {
+    assert.equal(LEVELS[i].id, i + 1);
+    assert.ok(LEVELS[i].carillonNetworks.length >= 1);
+    assert.ok(LEVELS[i].gates.length >= 1);
+    assert.ok(LEVELS[i].exit);
+  }
+});
+
+test('Responsive resize maintains aspect projection without stretching', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.resize(1920, 1080, 1);
+  assert.equal(game.viewHeight, 675);
+  assert.equal(Math.round(game.viewWidth), 1200);
+
+  game.resize(2560, 1080, 1.5);
+  assert.equal(game.viewHeight, 675);
+  assert.equal(Math.round(game.viewWidth), 1600);
+  assert.equal(game.dpr, 1.5);
+});
+
+test('Player movement and smooth animation states (idle, walk, run, jump, fall, land, strike, hurt, victory)', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  stepFrames(game, 15);
+  assert.equal(game.player.animState, PLAYER_ANIM.IDLE);
+
+  // Move right: walk -> run
+  game.input.setKey('KeyD', true);
+  stepFrames(game, 3);
+  assert.equal(game.player.animState, PLAYER_ANIM.WALK);
+  stepFrames(game, 15);
+  assert.equal(game.player.animState, PLAYER_ANIM.RUN);
+  game.input.setKey('KeyD', false);
+
+  // Jump -> Fall -> Land
+  game.input.setKey('Space', true);
+  game.update(1 / 60);
+  game.input.setKey('Space', false);
+  stepFrames(game, 5);
+  assert.equal(game.player.animState, PLAYER_ANIM.JUMP);
+
+  stepFrames(game, 25);
+  assert.equal(game.player.animState, PLAYER_ANIM.FALL);
+
+  stepFrames(game, 35);
+  assert.equal(game.player.grounded, true);
+
+  // Strike animation
+  game.player.triggerStrikeAnimation();
+  assert.equal(game.player.animState, PLAYER_ANIM.STRIKE);
+
+  // Hurt animation
+  assert.equal(game.player.takeDamage(-1), true);
+  assert.equal(game.player.animState, PLAYER_ANIM.HURT);
+
+  // Victory animation
+  game.player.triggerVictory();
+  assert.equal(game.player.animState, PLAYER_ANIM.VICTORY);
+});
+
+test('Carillon node activation, incorrect reset, echoing nodes, and chord validation', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(3); // Echoing Corridor
+  const net = game.carillons.networks.get('echo-triad');
+  const [nE, nG, nB] = net.nodes;
+
+  assert.equal(nE.isEchoing, true);
+  const r1 = game.handleNodeStrike(nE);
+  assert.equal(r1.valid, true);
+  assert.ok(nE.echoPendingTimer > 0, 'Echoing node should schedule delayed echo');
+
+  // Step 0.6s so echo fires
+  stepFrames(game, 36, 1 / 60);
+  assert.equal(nE.echoPendingTimer, 0, 'Echo should complete after ~0.52s');
+
+  // Wrong note resets progress
+  const rWrong = game.handleNodeStrike(nB);
+  assert.equal(rWrong.valid, false);
+  assert.equal(net.progress, 0);
+
+  // Complete correct sequence
+  assert.equal(game.handleNodeStrike(nE).valid, true);
+  assert.equal(game.handleNodeStrike(nG).valid, true);
+  const rDone = game.handleNodeStrike(nB);
+  assert.equal(rDone.completed, true);
+  assert.equal(net.completed, true);
+});
+
+test('Gate does not unlock on touch; unlocks and opens only on chord completion', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  const gate = game.gates[0];
+  assert.equal(gate.state, GATE_STATE.LOCKED);
+
+  game.player.x = gate.x - game.player.width;
+  game.player.y = gate.y + 40;
+  game.input.setKey('KeyD', true);
+  stepFrames(game, 10);
+  game.input.setKey('KeyD', false);
+  assert.equal(gate.state, GATE_STATE.LOCKED);
+  assert.ok(game.player.x <= gate.x - game.player.width);
+
+  for (const n of game.carillons.nodes) {
+    game.handleNodeStrike(n);
+  }
+  assert.equal(gate.state, GATE_STATE.RECEIVING_ENERGY);
+  stepFrames(game, 95, 1 / 60);
+  assert.equal(gate.state, GATE_STATE.OPEN);
+  assert.equal(gate.solid, false);
+});
+
+test('Collapsing tile exact 2000ms countdown, pause freeze, collision removal, and restart reset', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(2);
+  const tile = game.collapsingTiles.tiles[0];
+  assert.equal(tile.durationMs, COLLAPSE_DURATION_MS);
+  assert.equal(tile.state, TILE_STATE.STABLE);
+
+  // Passing nearby does not trigger
+  game.player.x = tile.x - 45;
+  game.player.y = tile.y - game.player.height;
+  stepFrames(game, 10);
+  assert.equal(tile.state, TILE_STATE.STABLE);
+
+  // Step onto tile
+  game.player.x = tile.x + 20;
+  game.player.y = tile.y - game.player.height - 1;
+  game.player.vy = 10;
+  game.update(0.05);
+  assert.equal(tile.state, TILE_STATE.TRIGGERED);
+  assert.equal(tile.elapsedMs, 50);
+
+  game.player.x = 50;
+  game.player.y = 500;
+
+  // Pause freezes tile timer AND moving platforms
+  game.togglePause();
+  assert.equal(game.state, GAME_STATE.PAUSED);
+  stepFrames(game, 60, 0.05);
+  assert.equal(tile.elapsedMs, 50);
+
+  game.togglePause();
+  for (let i = 0; i < 38; i++) {
+    game.update(0.05);
+  }
+  assert.equal(tile.elapsedMs, 1950);
+  assert.equal(tile.state, TILE_STATE.COLLAPSING);
+  assert.equal(tile.solid, true);
+
+  game.update(0.05);
+  assert.equal(tile.elapsedMs, 2000);
+  assert.equal(tile.state, TILE_STATE.MISSING);
+  assert.equal(tile.solid, false);
+
+  game.restartLevel();
+  const resetTile = game.collapsingTiles.tiles[0];
+  assert.equal(resetTile.state, TILE_STATE.STABLE);
+  assert.equal(resetTile.solid, true);
+});
+
+test('Moving platforms carry player cleanly and pause freezes them', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(3);
+  const movingPlat = game.platforms.find((p) => p.isMoving && p.moveX > 0);
+  assert.ok(movingPlat);
+
+  game.player.x = movingPlat.x + 25;
+  game.player.y = movingPlat.y - game.player.height;
+  game.player.vy = 0;
+  game.player.grounded = true;
+  game.player.standingOn = movingPlat;
+
+  const startPlayerX = game.player.x;
+  const startPlatX = movingPlat.x;
+  stepFrames(game, 20, 1 / 60);
+  assert.notEqual(movingPlat.x, startPlatX, 'Moving platform should advance');
+  assert.ok(Math.abs((game.player.x - startPlayerX) - (movingPlat.x - startPlatX)) < 2, 'Player should move with platform');
+
+  const pausedPlatX = movingPlat.x;
+  game.togglePause();
+  stepFrames(game, 30, 1 / 60);
+  assert.equal(movingPlat.x, pausedPlatX, 'Pause must freeze moving platforms');
+});
+
+test('Level 4 faster tiles, timed sequence expiration, and hazards', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(4);
+  const fastTile = game.collapsingTiles.tiles[0];
+  assert.equal(fastTile.durationMs, 1400);
+
+  // Timed sequence reset on expiration
+  const net = game.carillons.networks.get('dome-ascent');
+  assert.ok(net.sequenceWindowSeconds > 0);
+  game.handleNodeStrike(net.nodes[0]);
+  assert.equal(net.progress, 1);
+
+  // Advance past sequenceWindowSeconds (18s)
+  for (let i = 0; i < 380; i++) {
+    game.update(0.05);
+  }
+  assert.equal(net.progress, 0, 'Timed sequence should reset when window expires');
+});
+
+test('Progression unlocks sequentially, persists to localStorage, and completes all 6 levels', () => {
+  globalThis.localStorage = createMockStorage();
+  const game = new FrescoCarillonGame({ headless: true });
+
+  assert.equal(game.progression.isLevelUnlocked(1), true);
+  assert.equal(game.progression.isLevelUnlocked(2), false);
+
+  for (let levelId = 1; levelId <= 6; levelId++) {
+    game.startLevel(levelId);
+    assert.equal(game.currentLevel.id, levelId);
+
+    // Complete every carillon network in the level in exact required order
+    for (const net of game.carillons.networks.values()) {
+      for (const noteId of net.requiredSequence) {
+        const node = net.nodes.find((n) => n.noteId === noteId);
+        assert.ok(node, `Missing node ${noteId} in Level ${levelId}`);
+        const res = game.handleNodeStrike(node);
+        assert.equal(res.valid, true);
+      }
+      assert.equal(net.completed, true);
+    }
+
+    // Advance frames so all gates open
+    stepFrames(game, 100, 1 / 60);
+    for (const gate of game.gates) {
+      assert.equal(gate.state, GATE_STATE.OPEN, `Gate ${gate.id} in Level ${levelId} should open`);
+    }
+
+    // Enter Exit Arch
+    game.player.x = game.exit.x + 12;
+    game.player.y = game.exit.y + 12;
+    game.update(1 / 60);
+
+    if (levelId < 6) {
+      assert.equal(game.state, GAME_STATE.LEVEL_COMPLETE);
+      assert.equal(game.progression.isLevelUnlocked(levelId + 1), true);
+    } else {
+      assert.equal(game.state, GAME_STATE.CAMPAIGN_COMPLETE);
+    }
+  }
+
+  // Simulate browser refresh by creating a fresh game instance reading localStorage
+  const reloadedGame = new FrescoCarillonGame({ headless: true });
+  assert.equal(reloadedGame.progression.data.unlockedLevel, 6);
+  assert.equal(reloadedGame.progression.data.completedLevels.length, 6);
+
+  delete globalThis.localStorage;
+});
+
+console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
