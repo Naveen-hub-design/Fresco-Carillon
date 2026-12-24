@@ -94,3 +94,4 @@ Fresco Carillon/
 Fresco-Carillon game development is in progress
 Added project description
 Updated project features
+Added installation steps
