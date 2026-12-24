@@ -108,3 +108,4 @@ Added responsive design
 Updated image section
 Added footer section
 Fixed CSS issues
+Improved homepage design
