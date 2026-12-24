@@ -106,3 +106,4 @@ Added button styling
 Improved page layout
 Added responsive design
 Updated image section
+Added footer section
