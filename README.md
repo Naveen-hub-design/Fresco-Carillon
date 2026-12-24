@@ -109,3 +109,4 @@ Updated image section
 Added footer section
 Fixed CSS issues
 Improved homepage design
+Updated README documentation
