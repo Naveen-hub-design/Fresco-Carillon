@@ -96,3 +96,4 @@ Added project description
 Updated project features
 Added installation steps
 Updated project structure
+Improved HTML structure
