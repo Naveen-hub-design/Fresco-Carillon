@@ -101,3 +101,4 @@ Added navigation bar
 Added homepage section
 Styled navigation bar
 Updated font styles
+Added background styling
