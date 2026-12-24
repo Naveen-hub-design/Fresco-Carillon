@@ -104,3 +104,4 @@ Updated font styles
 Added background styling
 Added button styling
 Improved page layout
+Added responsive design
