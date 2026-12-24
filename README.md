@@ -111,3 +111,4 @@ Fixed CSS issues
 Improved homepage design
 Updated README documentation
 Fixed HTML issues
+Final project improvements
