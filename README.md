@@ -98,3 +98,4 @@ Added installation steps
 Updated project structure
 Improved HTML structure
 Added navigation bar
+Added homepage section
