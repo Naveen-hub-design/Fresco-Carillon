@@ -110,3 +110,4 @@ Added footer section
 Fixed CSS issues
 Improved homepage design
 Updated README documentation
+Fixed HTML issues
