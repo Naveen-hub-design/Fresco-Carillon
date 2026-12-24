@@ -105,3 +105,4 @@ Added background styling
 Added button styling
 Improved page layout
 Added responsive design
+Updated image section
