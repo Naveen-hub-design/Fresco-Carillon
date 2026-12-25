@@ -187,6 +187,12 @@ export class Player {
       if (audio) audio.playJump();
     }
 
+    // Dampen upward velocity when jump is released early (variable jump height)
+    const jumpCutVy = PHYSICS.JUMP_VELOCITY * PHYSICS.JUMP_CUT_MULTIPLIER;
+    if (!input.jumpHeld && this.vy < jumpCutVy && this.hurtTimer <= 0) {
+      this.vy = jumpCutVy;
+    }
+
     applyGravity(this, dt);
 
     this.wasGrounded = this.grounded;

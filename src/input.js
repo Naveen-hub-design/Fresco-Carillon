@@ -86,6 +86,14 @@ export class InputHandler {
     );
   }
 
+  get jumpHeld() {
+    return (
+      this.isDown('Space') ||
+      this.isDown('ArrowUp') ||
+      this.isDown('KeyW')
+    );
+  }
+
   get strikePressed() {
     return (
       this.wasPressed('KeyE') ||
