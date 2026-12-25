@@ -508,6 +508,7 @@ export class FrescoCarillonGame {
     for (const hazard of this.hazards) {
       hazard.render(ctx);
     }
+    this._renderResonanceIndicator(ctx);
     this.player.render(ctx);
     this.particles.render(ctx);
 
@@ -519,6 +520,47 @@ export class FrescoCarillonGame {
       ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
     }
 
+    ctx.restore();
+  }
+
+  _renderResonanceIndicator(ctx) {
+    const range = 82;
+    const nearest = this.carillons.findNearestNodeInRange(
+      this.player.centerX,
+      this.player.centerY,
+      range
+    );
+    if (!nearest) return;
+
+    const px = this.player.centerX;
+    const py = this.player.centerY;
+    const reducedMotion = Boolean(this.progression?.data?.reducedMotion);
+
+    ctx.save();
+    // Subtle static range indicator
+    ctx.strokeStyle = 'rgba(255, 224, 130, 0.28)';
+    ctx.lineWidth = 1.5;
+    if (typeof ctx.setLineDash === 'function') {
+      ctx.setLineDash([5, 5]);
+    }
+    ctx.beginPath();
+    ctx.arc(px, py, range, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Subtle animated resonance ripple (disabled under Reduced Motion)
+    if (!reducedMotion) {
+      const phase = (this.time * 1.4) % 1;
+      const rippleRadius = 22 + phase * (range - 22);
+      const alpha = (1 - phase) * 0.35;
+      if (typeof ctx.setLineDash === 'function') {
+        ctx.setLineDash([]);
+      }
+      ctx.strokeStyle = `rgba(255, 230, 163, ${alpha.toFixed(3)})`;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(px, py, rippleRadius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 

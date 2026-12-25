@@ -507,4 +507,41 @@ test('Parallax dome background renders safely and respects Reduced Motion', () =
   assert.equal(reducedPilasterX, -360);
 });
 
+test('Resonance indicator renders when node is in range and respects Reduced Motion', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+
+  const arcs = [];
+  const mockCtx = {
+    save: () => {},
+    restore: () => {},
+    setLineDash: () => {},
+    beginPath: () => {},
+    arc: (...args) => arcs.push(args),
+    stroke: () => {},
+    strokeStyle: '',
+    lineWidth: 1
+  };
+
+  // Out of range: no arcs drawn
+  game.player.x = -500;
+  game.player.y = -500;
+  game._renderResonanceIndicator(mockCtx);
+  assert.equal(arcs.length, 0);
+
+  // Move player onto first carillon node
+  const firstNode = game.carillons.nodes[0];
+  game.player.x = firstNode.x - game.player.width / 2;
+  game.player.y = firstNode.y - game.player.height / 2;
+
+  game.setReducedMotion(false);
+  game._renderResonanceIndicator(mockCtx);
+  assert.equal(arcs.length, 2); // range ring + animated ripple
+
+  arcs.length = 0;
+  game.setReducedMotion(true);
+  game._renderResonanceIndicator(mockCtx);
+  assert.equal(arcs.length, 1); // range ring only, no animated ripple
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
