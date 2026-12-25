@@ -141,6 +141,7 @@ export class FrescoCarillonGame {
 
   restartLevel() {
     if (!this.currentLevel) return;
+    this.audio.clearScheduled();
     this.startLevel(this.currentLevel.id);
   }
 
@@ -411,6 +412,7 @@ export class FrescoCarillonGame {
   }
 
   _triggerGameOver(reason) {
+    this.audio.clearScheduled();
     this.state = GAME_STATE.GAME_OVER;
     this.progression.save();
     this.hud.showScreen('gameOver');

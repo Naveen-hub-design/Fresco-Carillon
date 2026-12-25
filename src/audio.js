@@ -38,7 +38,17 @@ export class AudioManager {
 
   setMuted(muted) {
     this.muted = Boolean(muted);
+    if (this.muted) {
+      this.clearScheduled();
+    }
     this._applyGain();
+  }
+
+  clearScheduled() {
+    for (const tid of this._scheduledTimers) {
+      clearTimeout(tid);
+    }
+    this._scheduledTimers.length = 0;
   }
 
   _applyGain() {
