@@ -5,6 +5,7 @@ export class ParticleSystem {
     this.worldWidth = worldWidth;
     this.worldHeight = worldHeight;
     this.particles = [];
+    this._particlePool = [];
     this.soundWaves = [];
     this.harmonicPulses = [];
     this.noteGlyphs = [];
@@ -40,10 +41,24 @@ export class ParticleSystem {
     }
   }
 
-  _pushParticle(p) {
+  _pushParticle(spec) {
+    let p;
     if (this.particles.length >= MAX_PARTICLES) {
-      this.particles.shift();
+      p = this.particles.shift();
+    } else if (this._particlePool.length > 0) {
+      p = this._particlePool.pop();
+    } else {
+      p = {};
     }
+    p.x = spec.x;
+    p.y = spec.y;
+    p.vx = spec.vx;
+    p.vy = spec.vy;
+    p.size = spec.size;
+    p.color = spec.color;
+    p.life = spec.life;
+    p.maxLife = spec.maxLife;
+    p.gravity = spec.gravity;
     this.particles.push(p);
   }
 
@@ -148,6 +163,9 @@ export class ParticleSystem {
       p.life -= dt;
       if (p.life <= 0) {
         this.particles.splice(i, 1);
+        if (this._particlePool.length < MAX_PARTICLES) {
+          this._particlePool.push(p);
+        }
       }
     }
 

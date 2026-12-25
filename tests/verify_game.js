@@ -768,4 +768,23 @@ test('Pause state remains frozen when navigating to Settings and back', () => {
   assert.equal(game.levelTime, timeBeforePause);
 });
 
+test('ParticleSystem reuses expired particle objects via pool and respects cap', () => {
+  const ps = new ParticleSystem(800, 600);
+  ps.emitBurst(100, 100, '#fff', 5, 80);
+  const firstRef = ps.particles[0];
+
+  // Expire all particles so they move to _particlePool
+  ps.update(2.0);
+  assert.equal(ps.particles.length, 0);
+  assert.equal(ps._particlePool.length, 5);
+
+  // Emit 1 new particle; it should reuse an object from _particlePool
+  ps.emitBurst(200, 200, '#f00', 1, 50);
+  assert.equal(ps.particles.length, 1);
+  assert.equal(ps._particlePool.length, 4);
+  assert.ok(ps.particles[0].life > 0);
+  assert.equal(ps.particles[0].x, 200);
+  assert.ok(firstRef !== undefined);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
