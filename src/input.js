@@ -7,6 +7,8 @@ export class InputHandler {
     this.mousePos = { x: 0, y: 0 };
     this.viewWidth = 1200;
     this.viewHeight = 675;
+    this._prevGamepadJump = false;
+    this._prevGamepadStrike = false;
 
     if (typeof window !== 'undefined') {
       this._onKeyDown = (e) => {
@@ -70,36 +72,69 @@ export class InputHandler {
     return this.justPressed.has(code);
   }
 
+  _getActiveGamepad() {
+    if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') {
+      return null;
+    }
+    const gamepads = navigator.getGamepads();
+    if (!gamepads) return null;
+    for (const gp of gamepads) {
+      if (gp && gp.connected) return gp;
+    }
+    return null;
+  }
+
+  _isGamepadJumpDown() {
+    const gp = this._getActiveGamepad();
+    if (!gp || !gp.buttons) return false;
+    return Boolean(gp.buttons[0]?.pressed || gp.buttons[12]?.pressed);
+  }
+
+  _isGamepadStrikeDown() {
+    const gp = this._getActiveGamepad();
+    if (!gp || !gp.buttons) return false;
+    return Boolean(gp.buttons[1]?.pressed || gp.buttons[2]?.pressed);
+  }
+
   get moveLeft() {
-    return this.isDown('ArrowLeft') || this.isDown('KeyA');
+    const gp = this._getActiveGamepad();
+    const gpLeft = gp
+      ? Boolean(gp.buttons?.[14]?.pressed || (gp.axes?.[0] ?? 0) < -0.3)
+      : false;
+    return this.isDown('ArrowLeft') || this.isDown('KeyA') || gpLeft;
   }
 
   get moveRight() {
-    return this.isDown('ArrowRight') || this.isDown('KeyD');
+    const gp = this._getActiveGamepad();
+    const gpRight = gp
+      ? Boolean(gp.buttons?.[15]?.pressed || (gp.axes?.[0] ?? 0) > 0.3)
+      : false;
+    return this.isDown('ArrowRight') || this.isDown('KeyD') || gpRight;
   }
 
   get jumpPressed() {
-    return (
+    const kb =
       this.wasPressed('Space') ||
       this.wasPressed('ArrowUp') ||
-      this.wasPressed('KeyW')
-    );
+      this.wasPressed('KeyW');
+    return kb || (this._isGamepadJumpDown() && !this._prevGamepadJump);
   }
 
   get jumpHeld() {
     return (
       this.isDown('Space') ||
       this.isDown('ArrowUp') ||
-      this.isDown('KeyW')
+      this.isDown('KeyW') ||
+      this._isGamepadJumpDown()
     );
   }
 
   get strikePressed() {
-    return (
+    const kb =
       this.wasPressed('KeyE') ||
       this.wasPressed('KeyF') ||
-      this.wasPressed('Enter')
-    );
+      this.wasPressed('Enter');
+    return kb || (this._isGamepadStrikeDown() && !this._prevGamepadStrike);
   }
 
   get pausePressed() {
@@ -123,6 +158,8 @@ export class InputHandler {
   endFrame() {
     this.justPressed.clear();
     this.pendingClicks.length = 0;
+    this._prevGamepadJump = this._isGamepadJumpDown();
+    this._prevGamepadStrike = this._isGamepadStrikeDown();
   }
 
   setKey(code, pressed) {
