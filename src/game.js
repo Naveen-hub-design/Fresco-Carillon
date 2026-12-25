@@ -500,7 +500,7 @@ export class FrescoCarillonGame {
     for (const plat of this.platforms) {
       plat.render(ctx, { reducedMotion });
     }
-    this.collapsingTiles.render(ctx);
+    this.collapsingTiles.render(ctx, { reducedMotion });
 
     // Acoustic Gates & Carillons
     for (const gate of this.gates) {

@@ -3,7 +3,7 @@ import { getNoteSpec, MUSICAL_NOTES } from '../src/musicalNotes.js';
 import { Platform } from '../src/platforms.js';
 import { FrescoCarillonGame, GAME_STATE } from '../src/game.js';
 import { GATE_STATE } from '../src/acousticGates.js';
-import { TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
+import { CollapsingTile, TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
 import { PLAYER_ANIM } from '../src/player.js';
 import { LEVELS } from '../src/levels.js';
 
@@ -613,6 +613,38 @@ test('Moving platform renders direction indicator and respects Reduced Motion', 
 
   // Normal mode draws an extra trailing glow rect while moving; reducedMotion skips it
   assert.equal(normalRectCount, reducedRectCount + 1);
+});
+
+test('Collapsing tile renders progressive dust telegraphing and respects Reduced Motion', () => {
+  const tile = new CollapsingTile({ x: 100, y: 200, width: 64, height: 18 });
+  tile.state = TILE_STATE.CRACKING;
+  tile.elapsedMs = 1200;
+
+  const arcs = [];
+  const mockCtx = {
+    save: () => {},
+    restore: () => {},
+    translate: () => {},
+    setLineDash: () => {},
+    fillRect: () => {},
+    strokeRect: () => {},
+    beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    arc: (...args) => arcs.push(args),
+    stroke: () => {},
+    fill: () => {},
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1
+  };
+
+  tile.render(mockCtx, { reducedMotion: false });
+  assert.equal(arcs.length, 4); // 4 falling dust motes in CRACKING state
+
+  arcs.length = 0;
+  tile.render(mockCtx, { reducedMotion: true });
+  assert.equal(arcs.length, 0); // No animated dust motes under Reduced Motion
 });
 
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

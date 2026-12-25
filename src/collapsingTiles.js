@@ -94,23 +94,26 @@ export class CollapsingTile {
     this._crumbleTick = 0;
   }
 
-  render(ctx) {
+  render(ctx, { reducedMotion = false } = {}) {
     if (this.state === TILE_STATE.MISSING) {
       ctx.save();
       ctx.strokeStyle = 'rgba(212, 165, 72, 0.22)';
-      ctx.setLineDash([5, 5]);
+      if (typeof ctx.setLineDash === 'function') {
+        ctx.setLineDash([5, 5]);
+      }
       ctx.strokeRect(this.x, this.y, this.width, this.height);
       ctx.restore();
       return;
     }
 
-    const shakeX =
-      this.state === TILE_STATE.COLLAPSING
+    const shakeX = reducedMotion
+      ? 0
+      : this.state === TILE_STATE.COLLAPSING
         ? Math.sin(this.elapsedMs * 0.18) * 3
         : this.state === TILE_STATE.CRACKING
           ? Math.sin(this.elapsedMs * 0.12) * 1.2
           : 0;
-    const dropY = this.state === TILE_STATE.COLLAPSING ? 3 : 0;
+    const dropY = !reducedMotion && this.state === TILE_STATE.COLLAPSING ? 3 : 0;
 
     ctx.save();
     ctx.translate(shakeX, dropY);
@@ -153,6 +156,20 @@ export class CollapsingTile {
       const ratio = Math.max(0, this.remainingMs / this.durationMs);
       ctx.fillStyle = 'rgba(34, 24, 18, 0.78)';
       ctx.fillRect(this.x + 6, this.y + this.height - 7, this.width - 12, 4);
+
+      if (!reducedMotion) {
+        const dustCount =
+          this.state === TILE_STATE.CRACKING || this.state === TILE_STATE.COLLAPSING ? 4 : 2;
+        ctx.fillStyle = 'rgba(231, 220, 198, 0.55)';
+        for (let i = 0; i < dustCount; i++) {
+          const phase = ((this.elapsedMs * 0.0022 + i * 0.31) % 1);
+          const dx = this.x + ((i + 0.5) / dustCount) * this.width;
+          const dy = this.y + this.height + phase * 18;
+          ctx.beginPath();
+          ctx.arc(dx, dy, 1.8 * (1 - phase * 0.5), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
       ctx.fillStyle = ratio > 0.35 ? '#ffe6a3' : '#ff6f59';
       ctx.fillRect(this.x + 6, this.y + this.height - 7, (this.width - 12) * ratio, 4);
     }
@@ -197,9 +214,9 @@ export class CollapsingTileManager {
     }
   }
 
-  render(ctx) {
+  render(ctx, options = {}) {
     for (const tile of this.tiles) {
-      tile.render(ctx);
+      tile.render(ctx, options);
     }
   }
 }
