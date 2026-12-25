@@ -544,4 +544,38 @@ test('Resonance indicator renders when node is in range and respects Reduced Mot
   assert.equal(arcs.length, 1); // range ring only, no animated ripple
 });
 
+test('Checkpoint visuals distinguish active vs inactive and respect Reduced Motion', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+
+  const arcs = [];
+  const mockCtx = {
+    save: () => {},
+    restore: () => {},
+    fillRect: () => {},
+    beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    closePath: () => {},
+    arc: (...args) => arcs.push(args),
+    fill: () => {},
+    fillStyle: ''
+  };
+
+  const cp = { x: 100, y: 200, width: 32, height: 48, activated: false };
+  game._renderCheckpoint(mockCtx, cp);
+  assert.equal(arcs.length, 1);
+
+  arcs.length = 0;
+  cp.activated = true;
+  game.setReducedMotion(false);
+  game._renderCheckpoint(mockCtx, cp);
+  assert.equal(arcs.length, 3); // outer halo + flame + core
+
+  arcs.length = 0;
+  game.setReducedMotion(true);
+  game._renderCheckpoint(mockCtx, cp);
+  assert.equal(arcs.length, 2); // flame + core only, no animated halo
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

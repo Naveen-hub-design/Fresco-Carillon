@@ -335,6 +335,8 @@ export class FrescoCarillonGame {
       for (const plat of this.platforms) plat.reset();
       this.player.respawnAtCheckpoint();
       this.camera.snapTo(this.player.centerX, this.player.centerY);
+      this.particles.emitBurst(this.player.centerX, this.player.centerY, '#ffe6a3', 10, 110);
+      this.audio.playBellNote(392.0, 0.45, 0.45);
       this.hud.showToast(`Respawned at ${this.player.checkpointName}`, 'info', 2.0);
     }
 
@@ -344,6 +346,7 @@ export class FrescoCarillonGame {
         cp.activated = true;
         this.player.setCheckpoint(cp.x, cp.y, cp.name);
         this.particles.emitBurst(cp.x + cp.width / 2, cp.y + 12, '#ffe6a3', 14, 130);
+        this.audio.playBellNote(523.25, 0.45, 0.45);
         this.hud.showToast(`Checkpoint Reached: ${cp.name}`, 'success', 2.0);
       }
     }
@@ -678,11 +681,32 @@ export class FrescoCarillonGame {
     ctx.closePath();
     ctx.fill();
 
-    const flamePulse = cp.activated ? 7.5 + Math.sin(this.time * 10) * 1.5 : 4.5;
-    ctx.fillStyle = cp.activated ? '#ffe6a3' : 'rgba(212, 165, 72, 0.35)';
-    ctx.beginPath();
-    ctx.arc(cx, baseY - 30, flamePulse, 0, Math.PI * 2);
-    ctx.fill();
+    const reducedMotion = Boolean(this.progression?.data?.reducedMotion);
+    const flamePulse = cp.activated
+      ? (reducedMotion ? 8 : 7.5 + Math.sin(this.time * 10) * 1.5)
+      : 4.0;
+
+    if (cp.activated) {
+      if (!reducedMotion) {
+        ctx.fillStyle = 'rgba(255, 230, 163, 0.22)';
+        ctx.beginPath();
+        ctx.arc(cx, baseY - 30, flamePulse * 2.1, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffe6a3';
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 30, flamePulse, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 30, flamePulse * 0.45, 0, Math.PI * 2);
+      ctx.fill();
+    } else {
+      ctx.fillStyle = 'rgba(212, 165, 72, 0.25)';
+      ctx.beginPath();
+      ctx.arc(cx, baseY - 30, flamePulse, 0, Math.PI * 2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
