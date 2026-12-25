@@ -453,4 +453,21 @@ test('Colorblind accessibility: musical notes have distinct shapes and labels', 
   assert.ok(fallback.shape && fallback.shape.length > 0);
 });
 
+test('Reduced Motion disables camera shake and limits non-essential particles', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.setReducedMotion(true);
+  assert.equal(game.saveData.reducedMotion, true);
+
+  game.camera.addShake(6, 0.25);
+  assert.equal(game.camera.shakeTimer, 0);
+  assert.equal(game.camera.shakeMagnitude, 0);
+
+  game.particles.particles = [];
+  game.particles.emitBurst(100, 100, '#fff', 14, 120);
+  assert.ok(game.particles.particles.length <= 2);
+
+  game.setReducedMotion(false);
+  assert.equal(game.saveData.reducedMotion, false);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

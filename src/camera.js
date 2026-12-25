@@ -14,6 +14,18 @@ export class Camera {
     this.shakeMagnitude = 0;
     this.shakeX = 0;
     this.shakeY = 0;
+    this.reducedMotion = false;
+  }
+
+  setReducedMotion(enabled) {
+    this.reducedMotion = Boolean(enabled);
+    if (this.reducedMotion) {
+      this.shakeTimer = 0;
+      this.shakeDuration = 0;
+      this.shakeMagnitude = 0;
+      this.shakeX = 0;
+      this.shakeY = 0;
+    }
   }
 
   setViewSize(width, height) {
@@ -34,6 +46,7 @@ export class Camera {
   }
 
   addShake(magnitude = 4, duration = 0.18) {
+    if (this.reducedMotion) return;
     const safeMag = Number.isFinite(magnitude) && magnitude > 0 ? magnitude : 0;
     const safeDur = Number.isFinite(duration) && duration > 0 ? duration : 0;
     if (safeMag === 0 || safeDur === 0) return;

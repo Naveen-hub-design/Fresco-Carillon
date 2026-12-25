@@ -70,6 +70,7 @@ export class FrescoCarillonGame {
 
     this.audio.setVolume(this.progression.data.volume);
     this.audio.setMuted(this.progression.data.muted);
+    this.setReducedMotion(this.progression.data.reducedMotion);
 
     if (this.canvas && typeof window !== 'undefined') {
       this.resize(window.innerWidth, window.innerHeight, window.devicePixelRatio || 1);
@@ -90,6 +91,13 @@ export class FrescoCarillonGame {
 
   resetProgress() {
     this.progression.resetCampaignProgress();
+  }
+
+  setReducedMotion(enabled) {
+    const flag = Boolean(enabled);
+    this.progression.data.reducedMotion = flag;
+    this.camera.setReducedMotion(flag);
+    this.particles.setReducedMotion(flag);
   }
 
   resize(width, height, dpr = 1) {

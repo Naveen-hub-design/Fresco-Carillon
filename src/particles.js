@@ -9,7 +9,12 @@ export class ParticleSystem {
     this.harmonicPulses = [];
     this.noteGlyphs = [];
     this.ambientMotes = [];
+    this.reducedMotion = false;
     this._seedAmbient();
+  }
+
+  setReducedMotion(enabled) {
+    this.reducedMotion = Boolean(enabled);
   }
 
   setWorldSize(width, height) {
@@ -43,8 +48,9 @@ export class ParticleSystem {
   }
 
   emitBurst(x, y, color, count = 12, speed = 130) {
-    for (let i = 0; i < count; i++) {
-      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+    const actualCount = this.reducedMotion ? Math.min(count, 2) : count;
+    for (let i = 0; i < actualCount; i++) {
+      const angle = (Math.PI * 2 * i) / actualCount + (Math.random() - 0.5) * 0.4;
       const spd = speed * (0.45 + Math.random() * 0.7);
       this._pushParticle({
         x,

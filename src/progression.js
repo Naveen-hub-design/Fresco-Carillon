@@ -19,7 +19,11 @@ export class ProgressionManager {
         totalFalls: 0
       },
       volume: 0.75,
-      muted: false
+      muted: false,
+      reducedMotion:
+        typeof window !== 'undefined' && typeof window.matchMedia === 'function'
+          ? window.matchMedia('(prefers-reduced-motion: reduce)').matches
+          : false
     };
   }
 
@@ -41,7 +45,9 @@ export class ProgressionManager {
           totalFalls: Number(parsed.stats?.totalFalls) || 0
         },
         volume: typeof parsed.volume === 'number' ? clamp(parsed.volume, 0, 1) : 0.75,
-        muted: Boolean(parsed.muted)
+        muted: Boolean(parsed.muted),
+        reducedMotion:
+          typeof parsed.reducedMotion === 'boolean' ? parsed.reducedMotion : defaults.reducedMotion
       };
     } catch {
       return defaults;

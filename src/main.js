@@ -9,6 +9,7 @@ function initBrowserGame() {
   const volumeInput = document.getElementById('input-volume');
   const volumeLabel = document.getElementById('label-volume');
   const muteInput = document.getElementById('input-mute');
+  const reducedMotionInput = document.getElementById('input-reduced-motion');
   const hudMuteBtn = document.getElementById('btn-hud-mute');
   const menuFsBtn = document.getElementById('btn-menu-fullscreen');
   const hudFsBtn = document.getElementById('btn-hud-fullscreen');
@@ -64,6 +65,7 @@ function initBrowserGame() {
     if (volumeInput) volumeInput.value = String(pct);
     if (volumeLabel) volumeLabel.textContent = `${pct}%`;
     if (muteInput) muteInput.checked = muted;
+    if (reducedMotionInput) reducedMotionInput.checked = Boolean(game.saveData.reducedMotion);
     if (hudMuteBtn) hudMuteBtn.textContent = muted ? '🔇' : '🔊';
   }
 
@@ -183,6 +185,11 @@ function initBrowserGame() {
     game.audio.setMuted(game.saveData.muted);
     game.persistSaveData();
     syncSettingsUI(true);
+  });
+
+  reducedMotionInput?.addEventListener('change', (e) => {
+    game.setReducedMotion(e.target.checked);
+    game.persistSaveData();
   });
 
   document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
