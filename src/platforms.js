@@ -57,19 +57,35 @@ export class Platform {
     this.deltaY = 0;
   }
 
-  render(ctx) {
+  render(ctx, { reducedMotion = false } = {}) {
     ctx.save();
 
     if (this.isMoving) {
+      const startX = this.originX - this.moveX + this.width / 2;
+      const startY = this.originY - this.moveY + this.height / 2;
+      const endX = this.originX + this.moveX + this.width / 2;
+      const endY = this.originY + this.moveY + this.height / 2;
+
       // Draw subtle rope guide rails for moving scaffolds
       ctx.strokeStyle = 'rgba(212, 165, 72, 0.32)';
-      ctx.setLineDash([4, 5]);
+      if (typeof ctx.setLineDash === 'function') {
+        ctx.setLineDash([4, 5]);
+      }
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.moveTo(this.originX - this.moveX + this.width / 2, this.originY - this.moveY + this.height / 2);
-      ctx.lineTo(this.originX + this.moveX + this.width / 2, this.originY + this.moveY + this.height / 2);
+      ctx.moveTo(startX, startY);
+      ctx.lineTo(endX, endY);
       ctx.stroke();
-      ctx.setLineDash([]);
+      if (typeof ctx.setLineDash === 'function') {
+        ctx.setLineDash([]);
+      }
+
+      // Bronze endpoint anchor markers
+      ctx.fillStyle = 'rgba(212, 165, 72, 0.55)';
+      ctx.beginPath();
+      ctx.arc(startX, startY, 4.5, 0, Math.PI * 2);
+      ctx.arc(endX, endY, 4.5, 0, Math.PI * 2);
+      ctx.fill();
 
       // Hanging suspension ropes
       ctx.strokeStyle = '#8b6f47';
@@ -80,6 +96,17 @@ export class Platform {
       ctx.moveTo(this.x + this.width - 12, this.y);
       ctx.lineTo(this.x + this.width - 12, this.y - 60);
       ctx.stroke();
+
+      // Subtle trailing glow while moving (disabled under Reduced Motion)
+      if (!reducedMotion && (this.deltaX !== 0 || this.deltaY !== 0)) {
+        ctx.fillStyle = 'rgba(255, 224, 130, 0.16)';
+        ctx.fillRect(
+          this.x - this.deltaX * 2,
+          this.y - this.deltaY * 2,
+          this.width,
+          this.height
+        );
+      }
     }
 
     if (this.style === 'scaffold' || this.isMoving) {
@@ -90,6 +117,28 @@ export class Platform {
       ctx.strokeStyle = '#3b2c22';
       ctx.lineWidth = 2;
       ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+      if (this.isMoving) {
+        const velFactor = Math.cos(this.elapsed * this.speed + this.phase);
+        const dirX = this.deltaX !== 0 ? this.deltaX : this.moveX * velFactor;
+        const dirY = this.deltaY !== 0 ? this.deltaY : this.moveY * velFactor;
+        const angle = Math.atan2(dirY, dirX);
+        const cx = this.x + this.width / 2;
+        const cy = this.y + this.height / 2 + 1;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#ffe6a3';
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
 
       if (!this.isMoving) {
         ctx.strokeStyle = 'rgba(59, 44, 34, 0.55)';
@@ -115,6 +164,28 @@ export class Platform {
       ctx.strokeStyle = '#3b2c22';
       ctx.lineWidth = 2;
       ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+      if (this.isMoving) {
+        const velFactor = Math.cos(this.elapsed * this.speed + this.phase);
+        const dirX = this.deltaX !== 0 ? this.deltaX : this.moveX * velFactor;
+        const dirY = this.deltaY !== 0 ? this.deltaY : this.moveY * velFactor;
+        const angle = Math.atan2(dirY, dirX);
+        const cx = this.x + this.width / 2;
+        const cy = this.y + this.height / 2 + 1;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#ffe6a3';
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     } else {
       const grad = ctx.createLinearGradient(this.x, this.y, this.x, this.y + this.height);
       grad.addColorStop(0, '#ddd0b8');
@@ -128,6 +199,28 @@ export class Platform {
       ctx.strokeStyle = '#3b2c22';
       ctx.lineWidth = 2;
       ctx.strokeRect(this.x, this.y, this.width, this.height);
+
+      if (this.isMoving) {
+        const velFactor = Math.cos(this.elapsed * this.speed + this.phase);
+        const dirX = this.deltaX !== 0 ? this.deltaX : this.moveX * velFactor;
+        const dirY = this.deltaY !== 0 ? this.deltaY : this.moveY * velFactor;
+        const angle = Math.atan2(dirY, dirX);
+        const cx = this.x + this.width / 2;
+        const cy = this.y + this.height / 2 + 1;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(angle);
+        ctx.fillStyle = '#ffe6a3';
+        ctx.beginPath();
+        ctx.moveTo(6, 0);
+        ctx.lineTo(-4, -4.5);
+        ctx.lineTo(-2, 0);
+        ctx.lineTo(-4, 4.5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
     }
 
     ctx.restore();

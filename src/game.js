@@ -496,8 +496,9 @@ export class FrescoCarillonGame {
     }
 
     // Platforms & Collapsing tiles
+    const reducedMotion = Boolean(this.progression?.data?.reducedMotion);
     for (const plat of this.platforms) {
-      plat.render(ctx);
+      plat.render(ctx, { reducedMotion });
     }
     this.collapsingTiles.render(ctx);
 

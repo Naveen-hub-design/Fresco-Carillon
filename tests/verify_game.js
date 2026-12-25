@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { getNoteSpec, MUSICAL_NOTES } from '../src/musicalNotes.js';
+import { Platform } from '../src/platforms.js';
 import { FrescoCarillonGame, GAME_STATE } from '../src/game.js';
 import { GATE_STATE } from '../src/acousticGates.js';
 import { TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
@@ -576,6 +577,42 @@ test('Checkpoint visuals distinguish active vs inactive and respect Reduced Moti
   game.setReducedMotion(true);
   game._renderCheckpoint(mockCtx, cp);
   assert.equal(arcs.length, 2); // flame + core only, no animated halo
+});
+
+test('Moving platform renders direction indicator and respects Reduced Motion', () => {
+  const plat = new Platform({ x: 200, y: 300, width: 100, height: 18, moveX: 80, speed: 1.5 });
+  plat.update(1 / 60, false);
+
+  const rects = [];
+  const mockCtx = {
+    save: () => {},
+    restore: () => {},
+    translate: () => {},
+    rotate: () => {},
+    setLineDash: () => {},
+    beginPath: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    closePath: () => {},
+    arc: () => {},
+    stroke: () => {},
+    fill: () => {},
+    fillRect: (...args) => rects.push(args),
+    strokeRect: () => {},
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1
+  };
+
+  plat.render(mockCtx, { reducedMotion: false });
+  const normalRectCount = rects.length;
+
+  rects.length = 0;
+  plat.render(mockCtx, { reducedMotion: true });
+  const reducedRectCount = rects.length;
+
+  // Normal mode draws an extra trailing glow rect while moving; reducedMotion skips it
+  assert.equal(normalRectCount, reducedRectCount + 1);
 });
 
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
