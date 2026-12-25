@@ -420,6 +420,7 @@ export class FrescoCarillonGame {
       : '';
     this.hud.updateGameplay({
       level: this.currentLevel,
+      levelTime: this.levelTime,
       checkpointName: this.player.checkpointName,
       activeNetwork: this.carillons.getActiveNetwork(),
       plaster: this.plaster,

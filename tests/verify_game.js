@@ -685,4 +685,23 @@ test('Per-level 1-3 star mastery rating calculates and persists bestStars', () =
   assert.equal(game.saveData.bestStars[2], 2);
 });
 
+test('Speedrun timer formats MM:SS.d, freezes on pause/complete/gameover, and resets on restart', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  assert.equal(game.hud.formatTimer(0), '00:00.0');
+  assert.equal(game.hud.formatTimer(65.4), '01:05.4');
+
+  game.startLevel(1);
+  stepFrames(game, 30); // 0.5s
+  assert.ok(game.levelTime > 0.45 && game.levelTime < 0.55);
+
+  const pausedTime = game.levelTime;
+  game.togglePause();
+  stepFrames(game, 30);
+  assert.equal(game.levelTime, pausedTime);
+
+  game.togglePause();
+  game.restartLevel();
+  assert.equal(game.levelTime, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

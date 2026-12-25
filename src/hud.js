@@ -10,6 +10,7 @@ export class HudManager {
     this.levelNameEl = document.getElementById('hud-level-name');
     this.levelDiffEl = document.getElementById('hud-level-difficulty');
     this.objectiveEl = document.getElementById('hud-objective');
+    this.levelTimerEl = document.getElementById('hud-level-timer');
     this.checkpointEl = document.getElementById('hud-checkpoint');
     this.activeTargetEl = document.getElementById('hud-active-target');
     this.seqTimerEl = document.getElementById('hud-seq-timer');
@@ -49,6 +50,14 @@ export class HudManager {
     for (let i = 0; i < pills.length; i++) {
       pills[i].classList.toggle('hint-playing', i === idx);
     }
+  }
+
+  formatTimer(seconds = 0) {
+    const safe = Math.max(0, Number(seconds) || 0);
+    const mins = Math.floor(safe / 60);
+    const secs = Math.floor(safe % 60);
+    const tenths = Math.floor((safe * 10) % 10);
+    return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
   }
 
   _setTextCached(key, el, text) {
@@ -122,6 +131,7 @@ export class HudManager {
 
   updateGameplay({
     level,
+    levelTime = 0,
     checkpointName,
     activeNetwork,
     plaster,
@@ -134,6 +144,7 @@ export class HudManager {
 
     this._setTextCached('lvlName', this.levelNameEl, level.name);
     this._setTextCached('lvlDiff', this.levelDiffEl, level.difficulty || 'Easy');
+    this._setTextCached('lvlTimer', this.levelTimerEl, this.formatTimer(levelTime));
     this._setTextCached('lvlObj', this.objectiveEl, level.objectiveText || '');
     this._setTextCached('cpName', this.checkpointEl, `CP: ${checkpointName}`);
 
