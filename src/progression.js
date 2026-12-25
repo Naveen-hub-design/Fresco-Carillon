@@ -13,6 +13,7 @@ export class ProgressionManager {
       unlockedLevel: 1,
       completedLevels: [],
       bestTimes: {},
+      bestStars: {},
       stats: {
         totalPlayTime: 0,
         totalBellsStruck: 0,
@@ -39,6 +40,7 @@ export class ProgressionManager {
         unlockedLevel: clamp(Number(parsed.unlockedLevel) || 1, 1, this.totalLevels),
         completedLevels: Array.isArray(parsed.completedLevels) ? parsed.completedLevels : [],
         bestTimes: parsed.bestTimes && typeof parsed.bestTimes === 'object' ? parsed.bestTimes : {},
+        bestStars: parsed.bestStars && typeof parsed.bestStars === 'object' ? parsed.bestStars : {},
         stats: {
           totalPlayTime: Number(parsed.stats?.totalPlayTime) || 0,
           totalBellsStruck: Number(parsed.stats?.totalBellsStruck) || 0,
@@ -75,13 +77,18 @@ export class ProgressionManager {
     return this.data.completedLevels.length;
   }
 
-  recordLevelCompletion(levelId, clearTimeSeconds) {
+  recordLevelCompletion(levelId, clearTimeSeconds, stars = 1) {
     if (!this.data.completedLevels.includes(levelId)) {
       this.data.completedLevels.push(levelId);
     }
     const prevBest = this.data.bestTimes[levelId];
     if (typeof prevBest !== 'number' || clearTimeSeconds < prevBest) {
       this.data.bestTimes[levelId] = Number(clearTimeSeconds.toFixed(1));
+    }
+    const safeStars = Math.max(1, Math.min(3, Math.round(stars || 1)));
+    const prevStars = this.data.bestStars[levelId] || 0;
+    if (safeStars > prevStars) {
+      this.data.bestStars[levelId] = safeStars;
     }
     if (levelId >= this.data.unlockedLevel && levelId < this.totalLevels) {
       this.data.unlockedLevel = levelId + 1;

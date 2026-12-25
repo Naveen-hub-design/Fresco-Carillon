@@ -108,8 +108,10 @@ function initBrowserGame() {
 
       const status = document.createElement('span');
       status.className = 'level-status';
+      const bestStars = game.saveData.bestStars?.[lvl.id];
+      const starBadge = typeof bestStars === 'number' ? ` ${'★'.repeat(bestStars)}` : '';
       if (completed) {
-        status.textContent = typeof bestTime === 'number' ? `✓ ${bestTime}s` : '✓ Completed';
+        status.textContent = (typeof bestTime === 'number' ? `✓ ${bestTime}s` : '✓ Completed') + starBadge;
       } else if (unlocked) {
         status.textContent = 'Unlocked';
       } else {

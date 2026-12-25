@@ -435,7 +435,8 @@ export class FrescoCarillonGame {
   _completeCurrentLevel() {
     this.audio.stopAmbient();
     this.player.triggerVictory();
-    this.progression.recordLevelCompletion(this.currentLevel.id, this.levelTime);
+    const stars = this.hearts >= this.maxHearts ? 3 : this.hearts >= 2 ? 2 : 1;
+    this.progression.recordLevelCompletion(this.currentLevel.id, this.levelTime, stars);
 
     const isFinalLevel = this.currentLevelIndex >= LEVELS.length - 1;
     if (isFinalLevel) {
@@ -447,7 +448,7 @@ export class FrescoCarillonGame {
     } else {
       this.audio.playLevelComplete();
       this.state = GAME_STATE.LEVEL_COMPLETE;
-      this.hud.showLevelComplete(this.currentLevel, this.levelTime, this.levelBellsStruck);
+      this.hud.showLevelComplete(this.currentLevel, this.levelTime, this.levelBellsStruck, stars);
     }
   }
 

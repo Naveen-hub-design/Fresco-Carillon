@@ -86,15 +86,17 @@ export class HudManager {
     }
   }
 
-  showLevelComplete(level, clearTime, bellsStruck) {
+  showLevelComplete(level, clearTime, bellsStruck, stars = 1) {
     if (!this.isDomAvailable) return;
     const titleEl = document.getElementById('complete-title');
     const sumEl = document.getElementById('complete-summary');
     const statsEl = document.getElementById('complete-stats');
     if (titleEl) titleEl.textContent = `${level.name} Harmonized!`;
     if (sumEl) sumEl.textContent = `The chamber bells resonate clearly. Chamber ${level.id + 1} is now unlocked!`;
+    const starText = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 3 - stars));
     if (statsEl) {
       statsEl.innerHTML =
+        `<div><strong>Mastery:</strong> ${starText}</div>` +
         `<div><strong>Difficulty:</strong> ${level.difficulty}</div>` +
         `<div><strong>Clear Time:</strong> ${clearTime.toFixed(1)}s</div>` +
         `<div><strong>Bells Struck:</strong> ${bellsStruck}</div>`;

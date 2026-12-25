@@ -662,4 +662,27 @@ test('Level-specific ambient soundscape tracks level, mute, and cleanup', () => 
   assert.equal(game.audio._ambientNodes, null);
 });
 
+test('Per-level 1-3 star mastery rating calculates and persists bestStars', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.resetProgress();
+  game.startLevel(1);
+
+  // Full hearts (3) -> 3 stars
+  game.hearts = 3;
+  game._completeCurrentLevel();
+  assert.equal(game.saveData.bestStars[1], 3);
+
+  // Completing again with fewer hearts (1) does not downgrade bestStars
+  game.startLevel(1);
+  game.hearts = 1;
+  game._completeCurrentLevel();
+  assert.equal(game.saveData.bestStars[1], 3);
+
+  // Level 2 with 2 hearts -> 2 stars
+  game.startLevel(2);
+  game.hearts = 2;
+  game._completeCurrentLevel();
+  assert.equal(game.saveData.bestStars[2], 2);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
