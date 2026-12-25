@@ -416,4 +416,26 @@ test('Regression: guards and helper methods behave safely', () => {
   assert.equal(summary.completed, 0);
 });
 
+test('Harmonic hint replays active sequence and cleans up scheduled timers', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  game.update(1 / 60);
+
+  game.input.setKey('KeyH', true);
+  assert.equal(game.input.hintPressed, true);
+  game.input.endFrame();
+
+  const replayed = game.replayActiveSequenceHint();
+  assert.equal(replayed, true);
+  assert.ok(game.audio._scheduledTimers.length > 0);
+
+  // Calling again clears previous timers before scheduling new ones
+  const firstCount = game.audio._scheduledTimers.length;
+  game.replayActiveSequenceHint();
+  assert.equal(game.audio._scheduledTimers.length, firstCount);
+
+  game.audio.clearScheduled();
+  assert.equal(game.audio._scheduledTimers.length, 0);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

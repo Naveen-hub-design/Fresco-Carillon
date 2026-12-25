@@ -13,6 +13,7 @@ import { InputHandler } from './input.js';
 import { Camera } from './camera.js';
 import { ProgressionManager } from './progression.js';
 import { rectsOverlap, distanceBetween } from './collision.js';
+import { getNoteSpec } from './musicalNotes.js';
 
 export const VIRTUAL_HEIGHT = 675;
 
@@ -142,7 +143,29 @@ export class FrescoCarillonGame {
   restartLevel() {
     if (!this.currentLevel) return;
     this.audio.clearScheduled();
+    this.hud.setHintHighlightIndex(-1);
     this.startLevel(this.currentLevel.id);
+  }
+
+  replayActiveSequenceHint() {
+    let net = this.carillons.getActiveNetwork();
+    if (!net && this.carillons.networks instanceof Map) {
+      for (const candidate of this.carillons.networks.values()) {
+        if (!candidate.completed) {
+          net = candidate;
+          break;
+        }
+        if (!net) net = candidate;
+      }
+    }
+    if (!net || !Array.isArray(net.requiredSequence) || net.requiredSequence.length === 0) return false;
+    const freqs = net.requiredSequence.map((noteId) => getNoteSpec(noteId).freq);
+    this.audio.unlock();
+    this.audio.playSequenceHint(freqs, {
+      onNote: (idx) => this.hud.setHintHighlightIndex(idx),
+      onDone: () => this.hud.setHintHighlightIndex(-1)
+    });
+    return true;
   }
 
   togglePause() {
@@ -335,6 +358,10 @@ export class FrescoCarillonGame {
       this.hud.showToast(`${expiredNets[0].name} timed out — sequence reset!`, 'error', 2.0);
     }
 
+    if (this.input.hintPressed) {
+      this.replayActiveSequenceHint();
+    }
+
     if (this.input.strikePressed) {
       const nearest = this.carillons.findNearestNodeInRange(this.player.centerX, this.player.centerY, 82);
       if (nearest) {
@@ -413,6 +440,7 @@ export class FrescoCarillonGame {
 
   _triggerGameOver(reason) {
     this.audio.clearScheduled();
+    this.hud.setHintHighlightIndex(-1);
     this.state = GAME_STATE.GAME_OVER;
     this.progression.save();
     this.hud.showScreen('gameOver');

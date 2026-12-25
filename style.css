@@ -633,3 +633,9 @@ body {
     display: flex;
   }
 }
+
+.sequence-pill.hint-playing {
+  transform: scale(1.12);
+  box-shadow: 0 0 10px rgba(255, 224, 130, 0.85);
+  border-color: #ffe082;
+}

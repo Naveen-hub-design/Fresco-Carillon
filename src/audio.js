@@ -111,6 +111,31 @@ export class AudioManager {
     });
   }
 
+  playSequenceHint(frequencies = [], { stepMs = 340, onNote = null, onDone = null } = {}) {
+    if (!frequencies.length) return;
+    this.clearScheduled();
+    const ctx = this.ensureContext();
+
+    frequencies.forEach((freq, idx) => {
+      const tid = setTimeout(() => {
+        if (ctx && !this.muted) {
+          this.playBellNote(freq, 0.75, 0.85);
+        }
+        if (typeof onNote === 'function') {
+          onNote(idx);
+        }
+      }, idx * stepMs);
+      this._scheduledTimers.push(tid);
+    });
+
+    if (typeof onDone === 'function') {
+      const doneTid = setTimeout(() => {
+        onDone();
+      }, frequencies.length * stepMs);
+      this._scheduledTimers.push(doneTid);
+    }
+  }
+
   playWrongNote() {
     const ctx = this.ensureContext();
     if (!ctx || this.muted || !this._canPlay('wrong', 90)) return;

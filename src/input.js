@@ -149,6 +149,10 @@ export class InputHandler {
     return this.wasPressed('KeyM');
   }
 
+  get hintPressed() {
+    return this.wasPressed('KeyH');
+  }
+
   consumeClicks() {
     const clicks = this.pendingClicks.slice();
     this.pendingClicks.length = 0;

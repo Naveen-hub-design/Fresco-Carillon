@@ -27,6 +27,7 @@ export class HudManager {
     this.tutorialTextEl = document.getElementById('hud-tutorial-text');
 
     this.toastTimer = 0;
+    this.hintHighlightIndex = -1;
     this._cache = {};
 
     this.screens = {
@@ -39,6 +40,15 @@ export class HudManager {
       gameOver: document.getElementById('screen-game-over'),
       campaignComplete: document.getElementById('screen-campaign-complete')
     };
+  }
+
+  setHintHighlightIndex(idx) {
+    this.hintHighlightIndex = idx;
+    if (!this.isDomAvailable || !this.sequenceTrackEl) return;
+    const pills = this.sequenceTrackEl.children;
+    for (let i = 0; i < pills.length; i++) {
+      pills[i].classList.toggle('hint-playing', i === idx);
+    }
   }
 
   _setTextCached(key, el, text) {

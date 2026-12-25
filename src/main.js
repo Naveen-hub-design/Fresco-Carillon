@@ -209,6 +209,10 @@ function initBrowserGame() {
     syncSettingsUI(true);
   });
 
+  document.getElementById('btn-hud-hint')?.addEventListener('click', () => {
+    game.replayActiveSequenceHint();
+  });
+
   document.getElementById('btn-hud-restart')?.addEventListener('click', () => game.restartLevel());
   document.getElementById('btn-hud-pause')?.addEventListener('click', () => game.togglePause());
 
