@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { getNoteSpec, MUSICAL_NOTES } from '../src/musicalNotes.js';
 import { FrescoCarillonGame, GAME_STATE } from '../src/game.js';
 import { GATE_STATE } from '../src/acousticGates.js';
 import { TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
@@ -436,6 +437,20 @@ test('Harmonic hint replays active sequence and cleans up scheduled timers', () 
 
   game.audio.clearScheduled();
   assert.equal(game.audio._scheduledTimers.length, 0);
+});
+
+test('Colorblind accessibility: musical notes have distinct shapes and labels', () => {
+  const shapes = new Set();
+  for (const [id, spec] of Object.entries(MUSICAL_NOTES)) {
+    assert.ok(spec.label && spec.label.length > 0, `Missing label for ${id}`);
+    assert.ok(spec.shape && spec.shape.length > 0, `Missing shape for ${id}`);
+    shapes.add(spec.shape);
+  }
+  assert.equal(shapes.size, Object.keys(MUSICAL_NOTES).length);
+
+  const fallback = getNoteSpec('UNKNOWN_NOTE');
+  assert.equal(fallback.label, 'UNKNOWN_NOTE');
+  assert.ok(fallback.shape && fallback.shape.length > 0);
 });
 
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

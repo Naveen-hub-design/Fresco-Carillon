@@ -156,14 +156,19 @@ export class HudManager {
           const spec = getNoteSpec(noteId);
           const pill = document.createElement('span');
           pill.className = 'note-pill';
+          pill.setAttribute('aria-label', `${spec.label} (${spec.solfege})`);
           if (idx < activeNetwork.progress || activeNetwork.completed) {
             pill.classList.add('completed');
           } else if (idx === activeNetwork.progress) {
             pill.classList.add('current');
           }
+          if (idx === this.hintHighlightIndex) {
+            pill.classList.add('hint-playing');
+          }
           const swatch = document.createElement('span');
           swatch.className = 'note-swatch';
           swatch.style.backgroundColor = spec.color;
+          swatch.textContent = spec.shape;
           pill.appendChild(swatch);
           pill.appendChild(document.createTextNode(spec.label));
           this.sequenceTrackEl.appendChild(pill);
