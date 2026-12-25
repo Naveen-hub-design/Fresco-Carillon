@@ -160,6 +160,15 @@
             <span>Display Mode</span>
             <button id="btn-settings-fullscreen" class="btn btn-secondary btn-small">Toggle Fullscreen ⛶</button>
           </div>
+          <div class="setting-row">
+            <span>Save Data</span>
+            <div>
+              <button id="btn-export-save" class="btn btn-secondary btn-small" type="button">Export JSON</button>
+              <button id="btn-import-save" class="btn btn-secondary btn-small" type="button">Import JSON</button>
+              <input id="input-import-save" type="file" accept="application/json,.json" hidden />
+            </div>
+          </div>
+          <p id="settings-save-status" class="hud-subvalue" aria-live="polite"></p>
         </div>
         <div class="modal-footer">
           <button id="btn-reset-progress" class="btn btn-danger">Reset Progress</button>

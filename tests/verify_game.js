@@ -704,4 +704,49 @@ test('Speedrun timer formats MM:SS.d, freezes on pause/complete/gameover, and re
   assert.equal(game.levelTime, 0);
 });
 
+test('Export and Import Save Data validates JSON, version, and structure safely', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.resetProgress();
+  game.progression.recordLevelCompletion(1, 14.5, 3);
+
+  const exported = game.progression.exportSaveJson();
+  const parsed = JSON.parse(exported);
+  assert.equal(parsed.version, 1);
+  assert.equal(parsed.bestStars[1], 3);
+
+  // Reject malformed JSON without overwriting
+  const badJson = game.progression.importSaveJson('{not valid json');
+  assert.equal(badJson.ok, false);
+  assert.equal(game.saveData.bestStars[1], 3);
+
+  // Reject unsupported version without overwriting
+  const badVer = game.progression.importSaveJson(JSON.stringify({ ...parsed, version: 99 }));
+  assert.equal(badVer.ok, false);
+  assert.equal(game.saveData.bestStars[1], 3);
+
+  // Reject missing required fields without overwriting
+  const badStruct = game.progression.importSaveJson(JSON.stringify({ version: 1 }));
+  assert.equal(badStruct.ok, false);
+  assert.equal(game.saveData.bestStars[1], 3);
+
+  // Valid import restores data and clamps invalid level IDs/stars
+  const validImport = game.progression.importSaveJson(
+    JSON.stringify({
+      version: 1,
+      unlockedLevel: 3,
+      completedLevels: [1, 2, 99],
+      bestTimes: { 1: 10.2, 99: 5.0 },
+      bestStars: { 1: 5, 2: 2 },
+      volume: 0.5,
+      muted: true,
+      reducedMotion: true
+    })
+  );
+  assert.equal(validImport.ok, true);
+  assert.equal(game.saveData.unlockedLevel, 3);
+  assert.deepEqual(game.saveData.completedLevels, [1, 2]);
+  assert.equal(game.saveData.bestStars[1], 3);
+  assert.equal(game.saveData.bestStars[2], 2);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

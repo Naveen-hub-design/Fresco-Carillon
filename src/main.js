@@ -194,6 +194,43 @@ function initBrowserGame() {
     game.persistSaveData();
   });
 
+  const saveStatusEl = document.getElementById('settings-save-status');
+  document.getElementById('btn-export-save')?.addEventListener('click', () => {
+    const json = game.progression.exportSaveJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'fresco-carillon-save.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    if (saveStatusEl) saveStatusEl.textContent = 'Save data exported.';
+  });
+
+  const importInput = document.getElementById('input-import-save');
+  document.getElementById('btn-import-save')?.addEventListener('click', () => {
+    if (importInput) {
+      importInput.value = '';
+      importInput.click();
+    }
+  });
+
+  importInput?.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const text = await file.text();
+    const res = game.progression.importSaveJson(text);
+    if (res.ok) {
+      game.audio.setVolume(game.saveData.volume);
+      game.audio.setMuted(game.saveData.muted);
+      game.setReducedMotion(game.saveData.reducedMotion);
+      syncSettingsUI(true);
+      if (saveStatusEl) saveStatusEl.textContent = 'Save data imported successfully.';
+    } else if (saveStatusEl) {
+      saveStatusEl.textContent = `Import failed: ${res.error}`;
+    }
+  });
+
   document.getElementById('btn-reset-progress')?.addEventListener('click', () => {
     game.resetProgress();
     renderLevelSelect();
