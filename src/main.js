@@ -11,6 +11,7 @@ function initBrowserGame() {
   const muteInput = document.getElementById('input-mute');
   const reducedMotionInput = document.getElementById('input-reduced-motion');
   const hudMuteBtn = document.getElementById('btn-hud-mute');
+  const pauseMuteBtn = document.getElementById('btn-pause-mute');
   const menuFsBtn = document.getElementById('btn-menu-fullscreen');
   const hudFsBtn = document.getElementById('btn-hud-fullscreen');
 
@@ -67,6 +68,7 @@ function initBrowserGame() {
     if (muteInput) muteInput.checked = muted;
     if (reducedMotionInput) reducedMotionInput.checked = Boolean(game.saveData.reducedMotion);
     if (hudMuteBtn) hudMuteBtn.textContent = muted ? '🔇' : '🔊';
+    if (pauseMuteBtn) pauseMuteBtn.textContent = muted ? 'Sound: Off 🔇' : 'Sound: On 🔊';
   }
 
   function openLevelSelect() {
@@ -266,6 +268,13 @@ function initBrowserGame() {
   document.getElementById('btn-resume')?.addEventListener('click', () => game.togglePause());
   document.getElementById('btn-pause-restart')?.addEventListener('click', () => game.restartLevel());
   document.getElementById('btn-pause-levels')?.addEventListener('click', openLevelSelect);
+  pauseMuteBtn?.addEventListener('click', () => {
+    game.saveData.muted = !game.saveData.muted;
+    game.audio.setMuted(game.saveData.muted);
+    game.persistSaveData();
+    syncSettingsUI(true);
+  });
+
   document.getElementById('btn-pause-settings')?.addEventListener('click', () => {
     game.previousState = GAME_STATE.PAUSED;
     syncSettingsUI(true);

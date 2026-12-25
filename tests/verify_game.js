@@ -749,4 +749,23 @@ test('Export and Import Save Data validates JSON, version, and structure safely'
   assert.equal(game.saveData.bestStars[2], 2);
 });
 
+test('Pause state remains frozen when navigating to Settings and back', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  stepFrames(game, 10);
+  const timeBeforePause = game.levelTime;
+
+  game.togglePause();
+  assert.equal(game.state, GAME_STATE.PAUSED);
+
+  game.previousState = GAME_STATE.PAUSED;
+  game.state = GAME_STATE.SETTINGS;
+  stepFrames(game, 15);
+  assert.equal(game.levelTime, timeBeforePause);
+
+  game.state = game.previousState;
+  assert.equal(game.state, GAME_STATE.PAUSED);
+  assert.equal(game.levelTime, timeBeforePause);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
