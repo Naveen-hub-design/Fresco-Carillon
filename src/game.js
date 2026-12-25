@@ -530,7 +530,29 @@ export class FrescoCarillonGame {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, this.viewWidth, this.viewHeight);
 
-    const parallaxX = -(this.camera.x * 0.22) % 360;
+    const reducedMotion = Boolean(this.progression?.data?.reducedMotion);
+
+    // Far layer: subtle Renaissance dome ribs & clerestory arches (0.1x parallax)
+    const farParallaxX = reducedMotion ? 0 : -(this.camera.x * 0.1) % 480;
+    ctx.save();
+    ctx.strokeStyle = 'rgba(232, 194, 122, 0.07)';
+    ctx.fillStyle = 'rgba(214, 198, 170, 0.035)';
+    ctx.lineWidth = 2;
+    for (let x = farParallaxX - 480; x < this.viewWidth + 480; x += 480) {
+      ctx.beginPath();
+      ctx.arc(x + 240, 260, 175, Math.PI, 0);
+      ctx.stroke();
+
+      // Subtle oculus rose window
+      ctx.beginPath();
+      ctx.arc(x + 240, 145, 34, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.restore();
+
+    // Mid layer: stone pilasters, sconces & banners (0.22x parallax)
+    const parallaxX = reducedMotion ? 0 : -(this.camera.x * 0.22) % 360;
 
     for (let x = parallaxX - 360; x < this.viewWidth + 360; x += 360) {
       // Stone pilaster
@@ -538,7 +560,7 @@ export class FrescoCarillonGame {
       ctx.fillRect(x, 36, 36, this.viewHeight - 36);
 
       // Flickering Renaissance torch sconce on pilaster
-      const flicker = 0.75 + Math.sin(this.time * 13 + x) * 0.25;
+      const flicker = reducedMotion ? 0.85 : 0.75 + Math.sin(this.time * 13 + x) * 0.25;
       ctx.fillStyle = `rgba(255, 195, 95, ${0.24 * flicker})`;
       ctx.beginPath();
       ctx.arc(x + 18, 250, 26 * flicker, 0, Math.PI * 2);
@@ -549,7 +571,7 @@ export class FrescoCarillonGame {
       ctx.fill();
 
       // Gentle swaying decorative Renaissance banner
-      const sway = Math.sin(this.time * 1.8 + x * 0.01) * 4;
+      const sway = reducedMotion ? 0 : Math.sin(this.time * 1.8 + x * 0.01) * 4;
       ctx.fillStyle = 'rgba(196, 99, 69, 0.35)';
       ctx.beginPath();
       ctx.moveTo(x + 58, 70);

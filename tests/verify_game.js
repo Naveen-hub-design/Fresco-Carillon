@@ -470,4 +470,41 @@ test('Reduced Motion disables camera shake and limits non-essential particles', 
   assert.equal(game.saveData.reducedMotion, false);
 });
 
+test('Parallax dome background renders safely and respects Reduced Motion', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  game.camera.x = 240;
+
+  const rects = [];
+  const mockCtx = {
+    createLinearGradient: () => ({ addColorStop: () => {} }),
+    createRadialGradient: () => ({ addColorStop: () => {} }),
+    fillRect: (...args) => rects.push(args),
+    save: () => {},
+    restore: () => {},
+    beginPath: () => {},
+    arc: () => {},
+    moveTo: () => {},
+    lineTo: () => {},
+    closePath: () => {},
+    fill: () => {},
+    stroke: () => {},
+    fillStyle: '',
+    strokeStyle: '',
+    lineWidth: 1
+  };
+
+  game.setReducedMotion(false);
+  game._renderBackground(mockCtx);
+  const normalPilasterX = rects[1][0];
+
+  rects.length = 0;
+  game.setReducedMotion(true);
+  game._renderBackground(mockCtx);
+  const reducedPilasterX = rects[1][0];
+
+  assert.notEqual(normalPilasterX, reducedPilasterX);
+  assert.equal(reducedPilasterX, -360);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
