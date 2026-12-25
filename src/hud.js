@@ -70,10 +70,23 @@ export class HudManager {
     if (!this.isDomAvailable) return;
     for (const [key, el] of Object.entries(this.screens)) {
       if (!el) continue;
-      el.classList.toggle('hidden', key !== name);
+      const isHidden = key !== name;
+      el.classList.toggle('hidden', isHidden);
+      el.setAttribute('aria-hidden', isHidden ? 'true' : 'false');
+      el.inert = isHidden;
     }
     if (this.overlay) {
-      this.overlay.classList.toggle('hidden', name !== 'playing');
+      const overlayHidden = name !== 'playing';
+      this.overlay.classList.toggle('hidden', overlayHidden);
+      this.overlay.setAttribute('aria-hidden', overlayHidden ? 'true' : 'false');
+      this.overlay.inert = overlayHidden;
+    }
+    const activeScreen = this.screens[name];
+    if (activeScreen && name !== 'playing') {
+      const firstFocusable = activeScreen.querySelector(
+        'button:not(:disabled), input:not(:disabled), [tabindex]:not([tabindex="-1"])'
+      );
+      firstFocusable?.focus?.();
     }
   }
 

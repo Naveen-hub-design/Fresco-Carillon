@@ -809,4 +809,34 @@ test('Level Geometry & Sequence Validator passes all 6 levels and catches invali
   assert.ok(invalid.errors.length >= 6);
 });
 
+test('HudManager.showScreen manages inert, aria-hidden, and focus', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  let focused = false;
+  const makeScreen = (withBtn = false) => ({
+    attrs: {},
+    inert: false,
+    classList: { toggle: () => {} },
+    setAttribute(k, v) {
+      this.attrs[k] = v;
+    },
+    querySelector() {
+      return withBtn ? { focus: () => { focused = true; } } : null;
+    }
+  });
+
+  game.hud.isDomAvailable = true;
+  game.hud.screens = {
+    menu: makeScreen(true),
+    pause: makeScreen(true)
+  };
+  game.hud.overlay = makeScreen(false);
+
+  game.hud.showScreen('pause');
+  assert.equal(game.hud.screens.menu.inert, true);
+  assert.equal(game.hud.screens.menu.attrs['aria-hidden'], 'true');
+  assert.equal(game.hud.screens.pause.inert, false);
+  assert.equal(game.hud.screens.pause.attrs['aria-hidden'], 'false');
+  assert.equal(focused, true);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

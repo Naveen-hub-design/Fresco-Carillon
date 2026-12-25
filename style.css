@@ -655,3 +655,11 @@ body {
   box-shadow: 0 0 10px rgba(255, 224, 130, 0.85);
   border-color: #ffe082;
 }
+
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.level-card:focus-visible,
+input:focus-visible {
+  outline: 3px solid #ffe082;
+  outline-offset: 2px;
+}

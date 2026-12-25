@@ -49,6 +49,20 @@ function initBrowserGame() {
     if (e.code === 'F11') {
       e.preventDefault();
       toggleFullscreen();
+    } else if (e.code === 'Escape') {
+      if (
+        game.state === GAME_STATE.SETTINGS ||
+        game.state === GAME_STATE.LEVEL_SELECT ||
+        game.state === GAME_STATE.CONTROLS
+      ) {
+        if (game.previousState === GAME_STATE.PAUSED) {
+          game.state = GAME_STATE.PAUSED;
+          game.hud.showScreen('pause');
+        } else {
+          game.state = GAME_STATE.MENU;
+          game.hud.showScreen('menu');
+        }
+      }
     }
   });
   document.addEventListener('fullscreenchange', () => {
