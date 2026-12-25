@@ -255,6 +255,29 @@ function initBrowserGame() {
     game.hud.showScreen('menu');
   });
 
+  // Mobile Touch Controls
+  const touchBindings = [
+    ['btn-touch-left', 'ArrowLeft'],
+    ['btn-touch-right', 'ArrowRight'],
+    ['btn-touch-jump', 'Space'],
+    ['btn-touch-strike', 'KeyE']
+  ];
+  for (const [id, code] of touchBindings) {
+    const btn = document.getElementById(id);
+    if (!btn) continue;
+    btn.addEventListener('touchstart', (e) => {
+      e.preventDefault();
+      game.audio.unlock();
+      game.input.setKey(code, true);
+    }, { passive: false });
+    const release = (e) => {
+      e.preventDefault();
+      game.input.setKey(code, false);
+    };
+    btn.addEventListener('touchend', release, { passive: false });
+    btn.addEventListener('touchcancel', release, { passive: false });
+  }
+
   let lastTime = performance.now();
   function frame(now) {
     const dt = (now - lastTime) / 1000;
