@@ -143,6 +143,7 @@ export class FrescoCarillonGame {
     this.levelBellsStruck = 0;
     this.victoryIllumination = 0;
     this.state = GAME_STATE.PLAYING;
+    this.audio.startLevelAmbient(level.id);
 
     this.hud.showScreen('playing');
     this.hud.showToast(level.name, 'info', 2.4);
@@ -432,6 +433,7 @@ export class FrescoCarillonGame {
   }
 
   _completeCurrentLevel() {
+    this.audio.stopAmbient();
     this.player.triggerVictory();
     this.progression.recordLevelCompletion(this.currentLevel.id, this.levelTime);
 
@@ -451,6 +453,7 @@ export class FrescoCarillonGame {
 
   _triggerGameOver(reason) {
     this.audio.clearScheduled();
+    this.audio.stopAmbient();
     this.hud.setHintHighlightIndex(-1);
     this.state = GAME_STATE.GAME_OVER;
     this.progression.save();

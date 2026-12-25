@@ -647,4 +647,19 @@ test('Collapsing tile renders progressive dust telegraphing and respects Reduced
   assert.equal(arcs.length, 0); // No animated dust motes under Reduced Motion
 });
 
+test('Level-specific ambient soundscape tracks level, mute, and cleanup', () => {
+  const game = new FrescoCarillonGame({ headless: true });
+  game.startLevel(1);
+  assert.equal(game.audio.currentAmbientLevel, 1);
+
+  game.startLevel(4);
+  assert.equal(game.audio.currentAmbientLevel, 4);
+
+  game.audio.setMuted(true);
+  assert.equal(game.audio._ambientNodes, null);
+
+  game.audio.stopAmbient();
+  assert.equal(game.audio._ambientNodes, null);
+});
+
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);

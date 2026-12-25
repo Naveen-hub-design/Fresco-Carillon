@@ -7,6 +7,8 @@ export class AudioManager {
     this.stepCooldown = 0;
     this._lastPlayTimes = new Map();
     this._scheduledTimers = [];
+    this._ambientNodes = null;
+    this.currentAmbientLevel = null;
   }
 
   ensureContext() {
@@ -40,8 +42,67 @@ export class AudioManager {
     this.muted = Boolean(muted);
     if (this.muted) {
       this.clearScheduled();
+      this.stopAmbient();
+    } else if (this.currentAmbientLevel != null) {
+      this.startLevelAmbient(this.currentAmbientLevel);
     }
     this._applyGain();
+  }
+
+  startLevelAmbient(levelId) {
+    this.stopAmbient();
+    this.currentAmbientLevel = levelId;
+    if (this.muted) return;
+
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+
+    const freqsByLevel = {
+      1: [130.81, 196.0],  // C3 + G3
+      2: [146.83, 220.0],  // D3 + A3
+      3: [164.81, 246.94], // E3 + B3
+      4: [174.61, 261.63], // F3 + C4
+      5: [196.0, 293.66],  // G3 + D4
+      6: [220.0, 329.63]   // A3 + E4
+    };
+    const [f1, f2] = freqsByLevel[levelId] || freqsByLevel[1];
+
+    const now = ctx.currentTime;
+    const ambientGain = ctx.createGain();
+    ambientGain.gain.setValueAtTime(0.0001, now);
+    ambientGain.gain.exponentialRampToValueAtTime(0.032, now + 0.6);
+    ambientGain.connect(this.masterGain);
+
+    const osc1 = ctx.createOscillator();
+    osc1.type = 'sine';
+    osc1.frequency.setValueAtTime(f1, now);
+    osc1.connect(ambientGain);
+    osc1.start(now);
+
+    const osc2 = ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(f2, now);
+    osc2.connect(ambientGain);
+    osc2.start(now);
+
+    this._ambientNodes = { osc1, osc2, gain: ambientGain, levelId };
+  }
+
+  stopAmbient() {
+    if (!this._ambientNodes) return;
+    const { osc1, osc2, gain } = this._ambientNodes;
+    try {
+      osc1.stop();
+      osc1.disconnect();
+    } catch {}
+    try {
+      osc2.stop();
+      osc2.disconnect();
+    } catch {}
+    try {
+      gain.disconnect();
+    } catch {}
+    this._ambientNodes = null;
   }
 
   clearScheduled() {
