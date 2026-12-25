@@ -1,3 +1,5 @@
+import { MUSICAL_NOTES } from './musicalNotes.js';
+
 export const LEVELS = [
   {
     id: 1,
@@ -523,3 +525,128 @@ export const LEVELS = [
     }
   }
 ];
+
+export function validateLevel(level) {
+  const errors = [];
+  const label = `Level ${level?.id ?? 'unknown'}`;
+
+  if (!level || typeof level !== 'object') {
+    return { valid: false, errors: [`${label}: level must be an object.`] };
+  }
+  if (typeof level.id !== 'number' || !Number.isFinite(level.id)) {
+    errors.push(`${label} (id): must be a finite number.`);
+  }
+  if (typeof level.name !== 'string' || level.name.trim().length === 0) {
+    errors.push(`${label} (name): must be a non-empty string.`);
+  }
+  if (!(level.worldWidth > 0) || !(level.worldHeight > 0)) {
+    errors.push(`${label} (worldWidth/worldHeight): must be positive numbers.`);
+  }
+  if (
+    !level.spawn ||
+    !Number.isFinite(level.spawn.x) ||
+    !Number.isFinite(level.spawn.y) ||
+    level.spawn.x < 0 ||
+    level.spawn.x > level.worldWidth ||
+    level.spawn.y < 0 ||
+    level.spawn.y > level.worldHeight
+  ) {
+    errors.push(`${label} (spawn): must have finite x, y within world bounds.`);
+  }
+  if (!level.exit || !(level.exit.width > 0) || !(level.exit.height > 0)) {
+    errors.push(`${label} (exit): must have positive width and height.`);
+  }
+
+  if (!Array.isArray(level.platforms) || level.platforms.length === 0) {
+    errors.push(`${label} (platforms): must be a non-empty array.`);
+  } else {
+    level.platforms.forEach((p, idx) => {
+      if (!(p.width > 0) || !(p.height > 0) || !Number.isFinite(p.x) || !Number.isFinite(p.y)) {
+        errors.push(`${label} (platforms[${idx}]): invalid dimensions or coordinates.`);
+      }
+      if ((p.moveX || p.moveY) && !(p.speed > 0)) {
+        errors.push(`${label} (platforms[${idx}].speed): moving platform must have speed > 0.`);
+      }
+    });
+  }
+
+  if (Array.isArray(level.checkpoints)) {
+    level.checkpoints.forEach((cp, idx) => {
+      if (
+        !Number.isFinite(cp.x) ||
+        !Number.isFinite(cp.y) ||
+        cp.x < 0 ||
+        cp.x > level.worldWidth ||
+        !(cp.width > 0) ||
+        !(cp.height > 0)
+      ) {
+        errors.push(`${label} (checkpoints[${idx}]): invalid position or dimensions.`);
+      }
+    });
+  }
+
+  const gateIds = new Set((level.gates || []).map((g) => g.id));
+  const netIds = new Set();
+  if (!Array.isArray(level.carillonNetworks) || level.carillonNetworks.length === 0) {
+    errors.push(`${label} (carillonNetworks): must be a non-empty array.`);
+  } else {
+    level.carillonNetworks.forEach((net, idx) => {
+      netIds.add(net.id);
+      if (!Array.isArray(net.requiredSequence) || net.requiredSequence.length === 0) {
+        errors.push(`${label} (carillonNetworks[${idx}].requiredSequence): must be non-empty.`);
+      } else {
+        for (const noteId of net.requiredSequence) {
+          if (!MUSICAL_NOTES[noteId]) {
+            errors.push(`${label} (carillonNetworks[${idx}].requiredSequence): unknown note '${noteId}'.`);
+          }
+        }
+      }
+      if (Array.isArray(net.targetGateIds)) {
+        for (const gid of net.targetGateIds) {
+          if (!gateIds.has(gid)) {
+            errors.push(`${label} (carillonNetworks[${idx}].targetGateIds): unknown gate '${gid}'.`);
+          }
+        }
+      }
+    });
+  }
+
+  if (!Array.isArray(level.carillonNodes) || level.carillonNodes.length === 0) {
+    errors.push(`${label} (carillonNodes): must be a non-empty array.`);
+  } else {
+    level.carillonNodes.forEach((node, idx) => {
+      if (!netIds.has(node.networkId)) {
+        errors.push(`${label} (carillonNodes[${idx}].networkId): unknown network '${node.networkId}'.`);
+      }
+      if (!MUSICAL_NOTES[node.noteId]) {
+        errors.push(`${label} (carillonNodes[${idx}].noteId): unknown note '${node.noteId}'.`);
+      }
+    });
+  }
+
+  if (Array.isArray(level.hazards)) {
+    level.hazards.forEach((h, idx) => {
+      if (h.type !== 'pendulum' && h.type !== 'debris') {
+        errors.push(`${label} (hazards[${idx}].type): invalid hazard type '${h.type}'.`);
+      }
+      const hasCoords =
+        h.type === 'pendulum'
+          ? Number.isFinite(h.pivotX) && Number.isFinite(h.pivotY)
+          : Number.isFinite(h.x) && (Number.isFinite(h.y) || Number.isFinite(h.startY));
+      if (!hasCoords) {
+        errors.push(`${label} (hazards[${idx}]): invalid coordinates.`);
+      }
+    });
+  }
+
+  return { valid: errors.length === 0, errors };
+}
+
+export function validateAllLevels(levels = LEVELS) {
+  const allErrors = [];
+  for (const level of levels) {
+    const res = validateLevel(level);
+    allErrors.push(...res.errors);
+  }
+  return { valid: allErrors.length === 0, errors: allErrors };
+}

@@ -5,7 +5,7 @@ import { FrescoCarillonGame, GAME_STATE } from '../src/game.js';
 import { GATE_STATE } from '../src/acousticGates.js';
 import { CollapsingTile, TILE_STATE, COLLAPSE_DURATION_MS } from '../src/collapsingTiles.js';
 import { PLAYER_ANIM } from '../src/player.js';
-import { LEVELS } from '../src/levels.js';
+import { LEVELS, validateAllLevels, validateLevel } from '../src/levels.js';
 
 let passed = 0;
 function test(name, fn) {
@@ -785,6 +785,28 @@ test('ParticleSystem reuses expired particle objects via pool and respects cap',
   assert.ok(ps.particles[0].life > 0);
   assert.equal(ps.particles[0].x, 200);
   assert.ok(firstRef !== undefined);
+});
+
+test('Level Geometry & Sequence Validator passes all 6 levels and catches invalid data', () => {
+  const allRes = validateAllLevels(LEVELS);
+  assert.equal(allRes.valid, true, `Unexpected level errors: ${allRes.errors.join('; ')}`);
+  assert.equal(allRes.errors.length, 0);
+
+  const invalid = validateLevel({
+    id: 99,
+    name: '',
+    worldWidth: -100,
+    worldHeight: 500,
+    spawn: { x: 999, y: 100 },
+    exit: { width: 0, height: 0 },
+    platforms: [{ x: 0, y: 0, width: 0, height: 20, moveX: 50, speed: 0 }],
+    carillonNetworks: [{ id: 'n1', requiredSequence: ['INVALID_NOTE'], targetGateIds: ['missing_gate'] }],
+    carillonNodes: [{ id: 'b1', networkId: 'missing_net', noteId: 'BAD' }],
+    gates: [],
+    hazards: [{ type: 'laser', x: 10, y: 20 }]
+  });
+  assert.equal(invalid.valid, false);
+  assert.ok(invalid.errors.length >= 6);
 });
 
 console.log(`\nTest Summary: ${passed} passed, ${process.exitCode ? 1 : 0} failed.`);
